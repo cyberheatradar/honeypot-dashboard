@@ -1,10 +1,11 @@
 {
   "schema_version": 1,
-  "total_matching_requests": 11406,
+  "total_matching_requests": 12185,
   "signal_totals": {
-    "common_probe_path": 11200,
-    "sensitive_file_probe": 53,
-    "path_traversal": 153
+    "common_probe_path": 11832,
+    "path_traversal": 244,
+    "sensitive_file_probe": 91,
+    "sqli_pattern": 18
   },
   "cases": [
     {
@@ -16,7 +17,7 @@
       "destination_port": 80,
       "transport": "http",
       "response_status": 404,
-      "matching_requests": 2319
+      "matching_requests": 2463
     },
     {
       "id": 2,
@@ -27,10 +28,21 @@
       "destination_port": 443,
       "transport": "https",
       "response_status": 404,
-      "matching_requests": 395
+      "matching_requests": 413
     },
     {
       "id": 3,
+      "signal_type": "common_probe_path",
+      "category": "Common application probe",
+      "indicator": "WordPress XML-RPC discovery",
+      "method": "POST",
+      "destination_port": 18080,
+      "transport": "http",
+      "response_status": 404,
+      "matching_requests": 276
+    },
+    {
+      "id": 4,
       "signal_type": "common_probe_path",
       "category": "Common application probe",
       "indicator": "PHPUnit path discovery",
@@ -41,18 +53,18 @@
       "matching_requests": 92
     },
     {
-      "id": 4,
+      "id": 5,
       "signal_type": "path_traversal",
       "category": "Path traversal probe",
       "indicator": "Parent-directory traversal",
       "method": "GET",
-      "destination_port": 443,
-      "transport": "https",
+      "destination_port": 18080,
+      "transport": "http",
       "response_status": 404,
-      "matching_requests": 74
+      "matching_requests": 81
     },
     {
-      "id": 5,
+      "id": 6,
       "signal_type": "common_probe_path",
       "category": "Common application probe",
       "indicator": "CGI endpoint discovery",
@@ -60,10 +72,10 @@
       "destination_port": 80,
       "transport": "http",
       "response_status": 404,
-      "matching_requests": 53
+      "matching_requests": 57
     },
     {
-      "id": 6,
+      "id": 7,
       "signal_type": "common_probe_path",
       "category": "Common application probe",
       "indicator": "WordPress login discovery",
@@ -71,10 +83,10 @@
       "destination_port": 80,
       "transport": "http",
       "response_status": 404,
-      "matching_requests": 35
+      "matching_requests": 39
     },
     {
-      "id": 7,
+      "id": 8,
       "signal_type": "common_probe_path",
       "category": "Common application probe",
       "indicator": "Application actuator discovery",
@@ -82,62 +94,51 @@
       "destination_port": 443,
       "transport": "https",
       "response_status": 404,
-      "matching_requests": 32
-    },
-    {
-      "id": 8,
-      "signal_type": "sensitive_file_probe",
-      "category": "Sensitive file probe",
-      "indicator": "Linux account file probe",
-      "method": "GET",
-      "destination_port": 3000,
-      "transport": "http",
-      "response_status": 404,
-      "matching_requests": 10
+      "matching_requests": 34
     },
     {
       "id": 9,
       "signal_type": "sensitive_file_probe",
       "category": "Sensitive file probe",
-      "indicator": "Process environment file probe",
+      "indicator": "Linux account file probe",
       "method": "GET",
-      "destination_port": 443,
-      "transport": "https",
+      "destination_port": 18080,
+      "transport": "http",
       "response_status": 404,
-      "matching_requests": 5
+      "matching_requests": 25
     },
     {
       "id": 10,
-      "signal_type": "common_probe_path",
-      "category": "Common application probe",
-      "indicator": "WordPress XML-RPC discovery",
+      "signal_type": "sensitive_file_probe",
+      "category": "Sensitive file probe",
+      "indicator": "System configuration file probe",
       "method": "GET",
-      "destination_port": 443,
-      "transport": "https",
+      "destination_port": 18080,
+      "transport": "http",
       "response_status": 404,
-      "matching_requests": 4
+      "matching_requests": 12
     },
     {
       "id": 11,
-      "signal_type": "path_traversal",
-      "category": "Path traversal probe",
-      "indicator": "URL-encoded directory traversal",
+      "signal_type": "sqli_pattern",
+      "category": "SQL injection pattern",
+      "indicator": "SQL time-delay pattern",
       "method": "GET",
-      "destination_port": 443,
-      "transport": "https",
+      "destination_port": 18080,
+      "transport": "http",
       "response_status": 404,
-      "matching_requests": 4
+      "matching_requests": 12
     },
     {
       "id": 12,
       "signal_type": "path_traversal",
       "category": "Path traversal probe",
-      "indicator": "Double-encoded directory traversal",
+      "indicator": "URL-encoded directory traversal",
       "method": "GET",
-      "destination_port": 8001,
+      "destination_port": 18080,
       "transport": "http",
       "response_status": 404,
-      "matching_requests": 1
+      "matching_requests": 6
     }
   ],
   "interpretation": "heuristic_only"
