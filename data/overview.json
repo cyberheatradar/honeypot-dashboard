@@ -1,5 +1,5 @@
 {
-  "generated_utc": "2026-12-04 00:23 UTC",
+  "generated_utc": "2026-12-04 03:15 UTC",
   "metrics": {
     "http_requests": 22661,
     "unique_source_ips": 3634,
@@ -88,50 +88,60 @@
   "countries": [
     {
       "country": "United States",
-      "requests": 3705
-    },
-    {
-      "country": "Unknown",
-      "requests": 3336
+      "requests": 4630
     },
     {
       "country": "Japan",
-      "requests": 2612
+      "requests": 2643
+    },
+    {
+      "country": "Germany",
+      "requests": 2366
+    },
+    {
+      "country": "Belgium",
+      "requests": 2196
+    },
+    {
+      "country": "United Kingdom",
+      "requests": 1979
     },
     {
       "country": "Hungary",
       "requests": 1949
     },
     {
-      "country": "Germany",
-      "requests": 1916
-    },
-    {
       "country": "Netherlands",
-      "requests": 1710
-    },
-    {
-      "country": "Belgium",
-      "requests": 1704
-    },
-    {
-      "country": "United Kingdom",
-      "requests": 1546
+      "requests": 1897
     },
     {
       "country": "China",
-      "requests": 683
+      "requests": 709
     },
     {
       "country": "Andorra",
-      "requests": 672
+      "requests": 674
+    },
+    {
+      "country": "Hong Kong",
+      "requests": 622
     }
   ],
   "asns": [
     {
       "asn": 63949,
       "organization": "Akamai Technologies, Inc.",
-      "requests": 2882
+      "requests": 2968
+    },
+    {
+      "asn": 43515,
+      "organization": "Google Ireland Limited",
+      "requests": 2066
+    },
+    {
+      "asn": 25369,
+      "organization": "Hydra Communications Ltd",
+      "requests": 2030
     },
     {
       "asn": 204428,
@@ -139,29 +149,19 @@
       "requests": 1947
     },
     {
-      "asn": 25369,
-      "organization": "Hydra Communications Ltd",
-      "requests": 1606
-    },
-    {
-      "asn": 43515,
-      "organization": "Google Ireland Limited",
-      "requests": 1586
-    },
-    {
       "asn": 51396,
       "organization": "Pfcloud UG (haftungsbeschrankt)",
-      "requests": 1388
+      "requests": 1412
     },
     {
       "asn": 8075,
       "organization": "Microsoft Corporation",
-      "requests": 885
+      "requests": 1115
     },
     {
       "asn": 14061,
       "organization": "DigitalOcean, LLC",
-      "requests": 808
+      "requests": 962
     },
     {
       "asn": 208137,
@@ -169,14 +169,14 @@
       "requests": 771
     },
     {
-      "asn": 48090,
-      "organization": "TECHOFF SRV LIMITED",
-      "requests": 672
-    },
-    {
       "asn": 398324,
       "organization": "Censys, Inc.",
-      "requests": 593
+      "requests": 745
+    },
+    {
+      "asn": 396982,
+      "organization": "Google LLC",
+      "requests": 699
     }
   ],
   "signals": [
