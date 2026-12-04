@@ -46,18 +46,134 @@
   select.id = 'f-honeypot';
 
   select.append(
-    new Option('All Honeypots', 'all'),
-    new Option('hp01 · Existing', 'hp01')
+    new Option('All Honeypots','all')
   );
 
-  for (let i = 2; i <= 5; i++) {
-    const id = 'hp' + String(i).padStart(2, '0');
-    const option = new Option(id + ' · Not connected', id);
-    option.disabled = true;
+  select.disabled=true;
+
+  for(let i=1;i<=5;i++){
+    const id='hp'+String(i).padStart(2,'0');
+    const option=new Option(id+' · Not connected',id);
+    option.disabled=true;
     select.append(option);
   }
 
-  select.title = 'Preview: only hp01 has public data';
+  select.title='Loading sensor inventory';
+
+  function announceScope(scope){
+    const url=new URL(location.href);
+
+    if(scope==='all')
+      url.searchParams.delete('honeypot');
+    else
+      url.searchParams.set('honeypot',scope);
+
+    try{
+      history.replaceState(history.state,'',url);
+    }catch(err){
+      console.error('SENSOR_URL_STATE',err);
+    }
+
+    document.dispatchEvent(new CustomEvent(
+      'hp-honeypot-changed',
+      {detail:{scope}}
+    ));
+  }
+
+  async function loadInventory(){
+    if(document.readyState!=='complete'){
+      await new Promise(resolve=>{
+        window.addEventListener('load',resolve,{once:true});
+      });
+    }
+
+    await window.HP_HONEYPOT_READY;
+
+    const inventory=await window.HPSensorData.loadSensors();
+
+    if(inventory.schema!=='hp-sensor-manifest-v1'||
+       !Array.isArray(inventory.sensors))
+      throw Error('INVALID_SENSOR_INVENTORY');
+
+    const available=new Set();
+
+    for(const sensor of inventory.sensors){
+      if(!/^hp[0-9]{2}$/.test(sensor.id))
+        throw Error('INVALID_SENSOR_ID');
+
+      if(sensor.total_packets>0)
+        available.add(sensor.id);
+    }
+
+    for(const option of select.options){
+      if(option.value==='all')continue;
+
+      if(available.has(option.value)){
+        option.textContent=option.value;
+        option.disabled=false;
+      }
+    }
+
+    select.disabled=false;
+    select.title='Select observation sensor';
+
+    const requested=new URLSearchParams(
+      location.search
+    ).get('honeypot');
+
+    if(requested&&requested!=='all'){
+      if(!available.has(requested)){
+        select.title='Requested sensor unavailable';
+        return;
+      }
+
+      select.disabled=true;
+
+      try{
+        await window.HP_SET_HONEYPOT(requested);
+        select.value=requested;
+        announceScope(requested);
+      }catch(err){
+        select.value=window.HP_HONEYPOT_SCOPE||'all';
+        select.title='Requested sensor data unavailable';
+        console.error('SENSOR_RESTORE',err);
+      }finally{
+        select.disabled=false;
+      }
+    }
+  }
+
+  select.addEventListener('change',async event=>{
+    event.stopImmediatePropagation();
+
+    const requested=select.value;
+    const previous=window.HP_HONEYPOT_SCOPE||'all';
+
+    select.value=previous;
+    select.disabled=true;
+    select.title='Loading '+requested;
+
+    try{
+      await window.HP_SET_HONEYPOT(requested);
+      select.value=requested;
+      select.title='Select observation sensor';
+
+      announceScope(requested);
+    }catch(err){
+      select.value=previous;
+      select.title='Sensor data unavailable';
+      console.error('SENSOR_SWITCH',err);
+    }finally{
+      select.disabled=false;
+    }
+  },true);
+
+  loadInventory().catch(err=>{
+    select.disabled=true;
+    select.title='Sensor inventory unavailable';
+    console.error('SENSOR_INVENTORY',err);
+  });
+
   label.append(select);
   filters.append(label);
 
@@ -93,3 +209,7 @@
     childList: true
   });
 })();
+
+// HP_MULTISENSOR_SELECTOR_V1
+
+// HP_SENSOR_URL_STATE_V1

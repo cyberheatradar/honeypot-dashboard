@@ -291,7 +291,7 @@ try {
 
      const ip=window.HP_SOURCE_IP||'';
 
-     const hp=document.getElementById('f-honeypot')?.value||'all';
+     const hp=(window.HP_HONEYPOT_SCOPE||'all');
 
      for(const [d,src,cc,asnId,dport,hpId,label,,proto]
        of attackData[httpGroup.mode]){
@@ -450,7 +450,24 @@ try {
  // HP_SIGMA_COLLAPSIBLE_V4
  const sigmaExpanded=new Set();
 
+
  function renderSigma(){
+   renderSigmaCore();
+
+   const scope=window.HP_HONEYPOT_SCOPE||'all';
+
+   if(!sigmaInfo)return;
+
+   if(scope==='all'){
+     attackStatus.textContent +=
+       ' | Sigma coverage: hp01 only';
+   }else if(scope!=='hp01'){
+     attackStatus.textContent +=
+       ' | Selected sensor not evaluated';
+   }
+ }
+
+ function renderSigmaCore(){
    attack.querySelector('h2').textContent='Sigma Indicators';
 
    const headers=attack.querySelectorAll('thead th');
@@ -484,7 +501,7 @@ try {
    const asn=String(window.HP_SOURCE_ASN||
      document.getElementById('f-asn')?.value||'');
    const ip=window.HP_SOURCE_IP||'';
-   const hp=document.getElementById('f-honeypot')?.value||'all';
+   const hp=(window.HP_HONEYPOT_SCOPE||'all');
 
    const udp=window.HP_KIND==='UDP';
 
@@ -909,7 +926,7 @@ try {
      document.getElementById('f-asn')?.value||'';
    const ip=window.HP_SOURCE_IP||'';
    const honeypot=
-     document.getElementById('f-honeypot')?.value||'all';
+     (window.HP_HONEYPOT_SCOPE||'all');
    const udp=window.HP_KIND==='UDP';
 
    syncHttpGroup();
@@ -1260,7 +1277,7 @@ try {
      asn:window.HP_SOURCE_ASN||
        document.getElementById('f-asn')?.value||'',
      ip:window.HP_SOURCE_IP||'',
-     honeypot:document.getElementById('f-honeypot')?.value||'all',
+     honeypot:(window.HP_HONEYPOT_SCOPE||'all'),
      protocol:window.HP_KIND||'TCP_SYN'
    };
  }
@@ -1391,18 +1408,12 @@ try {
    if(!scanDocs)return;
 
    const q=scanState();
+   if(q.honeypot!==hpScanScope)return;
    const allDays=scanDocs.map(x=>x.day);
    const allDaySet=new Set(allDays);
    const firstSeen=scanFirstSeen[q.protocol]||new Map();
    scanFocus={active:false,keys:new Set()};
 
-   if(q.honeypot!=='all'&&q.honeypot!=='hp01'){
-     scanStatus.textContent=
-       'Source stats for this honeypot are not published';
-     scanSetTable(['Status'],[],
-       'No source-level data for this honeypot (not zero activity)');
-     return;
-   }
 
    function collect(q,group){
    const byIp=new Map();
@@ -1610,101 +1621,137 @@ try {
    }
  }
 
+
+ let hpScanScope=null;
+ let hpScanTicket=0;
+
  function scanSchedule(){
+   const scope=window.HP_HONEYPOT_SCOPE||'all';
+
+   if(hpScanScope!==null&&scope!==hpScanScope){
+     initScan();
+     return;
+   }
+
    if(!scanDocs)return;
    clearTimeout(scanTimer);
    scanTimer=setTimeout(scanRender,400);
  }
 
  function initScan(){
-   if(scanPromise)return;
+   const scope=window.HP_HONEYPOT_SCOPE||'all';
+
+   if(scanPromise&&scope===hpScanScope)
+     return scanPromise;
+
+   const ticket=++hpScanTicket;
+
+   hpScanScope=scope;
+   scanDocs=null;
+
+   clearTimeout(scanTimer);
 
    scanStatus.textContent=
-     'Loading published source observations...';
+     'Loading published source observations: '+scope;
 
-   scanPromise=fetch(
-     'data/source-stats/manifest.json',
-     {cache:'no-store'}
-   )
-     .then(res=>{
-       if(!res.ok){
-         throw Error('SCAN_MANIFEST_HTTP_'+res.status);
-       }
-       return res.json();
-     })
-     .then(async m=>{
-       if(
-         m.schema!=='hp-source-manifest-v1'||
-         !Array.isArray(m.days)||
-         !m.days.length
-       ){
-         throw Error('SCAN_MANIFEST_SCHEMA');
-       }
+   scanSetTable(
+     ['Status'],[],
+     'Loading selected honeypot...'
+   );
 
-       const docs=[];
+   scanPromise=(async()=>{
+     const api=window.HPSensorData;
+     const m=await api.loadManifest(scope);
 
-       for(let i=0;i<m.days.length;i+=4){
-         const part=await Promise.all(
-           m.days.slice(i,i+4).map(async day=>{
-             const res=await fetch(
-               'data/source-stats/'+day+'.json'
-             );
+     if(m.schema!=='hp-source-manifest-v1'||
+        !Array.isArray(m.days)||
+        !m.days.length)
+       throw Error('SCAN_MANIFEST_SCHEMA');
 
-             if(!res.ok){
-               throw Error('SCAN_DAY_HTTP_'+day);
-             }
+     const docs=[];
 
-             const d=await res.json();
+     for(let i=0;i<m.days.length;i+=4){
+       const part=await Promise.all(
+         m.days.slice(i,i+4).map(async day=>{
+           const d=await api.loadDay(scope,day);
 
-             if(
-               d.schema!=='hp-source-day-v1'||
-               d.day!==day||
-               !Array.isArray(d.rows)||
-               !Array.isArray(d.sources)
-             ){
-               throw Error('SCAN_DAY_SCHEMA_'+day);
-             }
+           if(d.schema!=='hp-source-day-v1'||
+              d.day!==day||
+              !Array.isArray(d.rows)||
+              !Array.isArray(d.sources))
+             throw Error('SCAN_DAY_SCHEMA');
 
-             return d;
-           })
-         );
-         docs.push(...part);
-       }
-
-       docs.sort((a,b)=>a.day.localeCompare(b.day));
-
-       const all=docs.reduce((sum,d)=>
-         sum+d.rows.reduce((v,r)=>v+Number(r[3]),0),0
+           return d;
+         })
        );
 
-       if(all!==m.total_packets){
-         throw Error('SCAN_SOURCE_TOTAL_MISMATCH');
+       if(ticket!==hpScanTicket)return;
+       docs.push(...part);
+     }
+
+     docs.sort((a,b)=>a.day.localeCompare(b.day));
+
+     const total=docs.reduce((sum,d)=>
+       sum+d.rows.reduce((n,r)=>n+Number(r[3]),0),0
+     );
+
+     if(total!==m.total_packets)
+       throw Error('SCAN_SOURCE_TOTAL_MISMATCH');
+
+     if(ticket!==hpScanTicket)return;
+
+     const firstSeen={
+       TCP_SYN:new Map(),
+       UDP:new Map()
+     };
+
+     for(const doc of docs){
+       for(const [p,,src] of doc.rows){
+         const protocol=p===1?'UDP':'TCP_SYN';
+         const ip=doc.sources[src]?.[0];
+
+         if(ip&&!firstSeen[protocol].has(ip))
+           firstSeen[protocol].set(ip,doc.day);
        }
+     }
 
-       for(const doc of docs){
-         for(const [p,,src] of doc.rows){
-           const protocol=p===1?'UDP':'TCP_SYN';
-           const ip=doc.sources[src]?.[0];
+     for(const protocol of ['TCP_SYN','UDP']){
+       scanFirstSeen[protocol].clear();
 
-           if(
-             ip&&
-             !scanFirstSeen[protocol].has(ip)
-           ){
-             scanFirstSeen[protocol].set(ip,doc.day);
-           }
-         }
-       }
+       for(const [ip,day] of firstSeen[protocol])
+         scanFirstSeen[protocol].set(ip,day);
+     }
 
-       scanDocs=docs;
-       scanRender();
-     })
-     .catch(error=>{
-       scanStatus.textContent=
-         'Scan statistics unavailable (not zero observations)';
-       scanSetTable(['Status'],[],String(error.message));
-       console.error('HP_SCAN_TRENDS',error);
-     });
+     scanDocs=docs;
+     scanRender();
+
+   })().catch(error=>{
+     if(ticket!==hpScanTicket)return;
+
+     scanPromise=null;
+     scanDocs=null;
+
+     scanStatus.textContent=
+       'Scan statistics unavailable (not zero observations)';
+
+     scanSetTable(
+       ['Status'],[],
+       'Selected sensor data unavailable'
+     );
+
+     console.error('HP_SCAN_TRENDS',error);
+   });
+
+   return scanPromise;
  }
+
+ document.addEventListener(
+   'hp-honeypot-changed',scanSchedule
+ );
+
+ document.addEventListener(
+   'hp-honeypot-changed',scheduleAttack
+ );
 
  for(const b of scanButtons){
    b.addEventListener('click',()=>{
@@ -1907,3 +1954,5 @@ try {
 // HP_UNLIMITED_RANKINGS_V1
 
 // HP_SIGMA_INDICATORS_POC_V1
+
+// HP_MULTISENSOR_ANALYZE_V1

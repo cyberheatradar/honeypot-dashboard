@@ -54,6 +54,7 @@
   window.HP_SOURCE_IP='';
 
   let documents=[];
+  window.HP_HONEYPOT_SCOPE='all';
   let timer=null;
 
   const fmt=n=>Number(n).toLocaleString('en-US');
@@ -68,7 +69,8 @@
     window.HP_SOURCE_ASN=selectedAsn;
     window.HP_SOURCE_IP=selectedIp;
 
-    if(!selectedAsn&&!selectedIp&&!group&&!window.HP_TABLE_UI.listedActive){
+    if(window.HP_HONEYPOT_SCOPE==='all'&&
+       !selectedAsn&&!selectedIp&&!group&&!window.HP_TABLE_UI.listedActive){
       document.dispatchEvent(new CustomEvent(
         'hp-source-facets-rows',
         {detail:{rows:original,rankingRows:original}}
@@ -83,7 +85,7 @@
     for(const data of documents){
       for(const [p,dport,index,count] of data.rows){
         const protocol=p===0?'TCP_SYN':'UDP';
-        if(protocol!==chosenProto)continue;
+        if(chosenProto!=='all'&&protocol!==chosenProto)continue;
 
         const [address,number,,cc]=data.sources[index];
         const keyAsn=number===null?'?':String(number);
@@ -128,9 +130,10 @@
     ));
   }
 
-  async function initialize(){
+  async function initialize(scope='all'){
+    const nextDocuments=[];
     const response=await fetch(
-      'data/source-stats/manifest.json',
+      window.HPSensorData.sourcePath(scope,'manifest'),
       {cache:'no-store'}
     );
     if(!response.ok)throw Error('SOURCE_MANIFEST_HTTP');
@@ -146,7 +149,7 @@
         manifest.days.slice(i,i+4).map(async d=>{
           if(!/^\d{4}-\d{2}-\d{2}$/.test(d))
             throw Error('SOURCE_DAY_NAME');
-          const r=await fetch('data/source-stats/'+d+'.json');
+          const r=await fetch(window.HPSensorData.sourcePath(scope,d));
           if(!r.ok)throw Error('SOURCE_DAY_HTTP');
           const data=await r.json();
           if(data.schema!=='hp-source-day-v1'||
@@ -157,7 +160,7 @@
           return data;
         })
       );
-      documents.push(...part);
+      nextDocuments.push(...part);
     }
 
     const asnCounts=new Map();
@@ -165,7 +168,7 @@
     const orgCounts=new Map();
     let total=0;
 
-    for(const data of documents){
+    for(const data of nextDocuments){
       for(const [p,dport,index,count] of data.rows){
         if((p!==0&&p!==1)||
            !Number.isSafeInteger(dport)||
@@ -186,9 +189,10 @@
       }
     }
 
-    const expected=packets.rows.reduce(
-      (sum,r)=>sum+Number(r.count),0
-    );
+    const expected=scope==='all'
+      ? packets.rows.reduce(
+          (sum,r)=>sum+Number(r.count),0)
+      : manifest.total_packets;
 
     if(total!==expected||total!==manifest.total_packets)
       throw Error('SOURCE_TOTAL_MISMATCH');
@@ -203,7 +207,11 @@
         bestOrg.set(number,{name,count});
     }
 
+    const changed=scope!==window.HP_HONEYPOT_SCOPE;
+    const previousAsn=asn.value;
+
     asn.replaceChildren(new Option('All ASNs',''));
+    suggestions.replaceChildren();
 
     for(const [number,count] of [...asnCounts]
       .sort((a,b)=>b[1]-a[1])){
@@ -223,9 +231,40 @@
       suggestions.append(new Option(address,address));
     }
 
+    const scopeTotals=[];
+
+    for(const doc of nextDocuments){
+      let tcp=0,udp=0;
+
+      for(const [p,,,n] of doc.rows){
+        if(p===0)tcp+=n;
+        else if(p===1)udp+=n;
+      }
+
+      scopeTotals.push(
+        {day:doc.day,transport:'TCP_SYN',count:tcp},
+        {day:doc.day,transport:'UDP',count:udp}
+      );
+    }
+
+    window.HP_HONEYPOT_DAY_TOTALS=scopeTotals;
+
+    documents=nextDocuments;
+    window.HP_HONEYPOT_SCOPE=scope;
+
+    if(changed){
+      asn.value='';
+      ip.value='';
+    }else{
+      asn.value=previousAsn;
+    }
+
+    const selector=get('f-honeypot');
+    if(selector)selector.value=scope;
+
     asn.disabled=false;
     ip.disabled=false;
-    if(window.HP_HTTP_GROUP_IP_SET||window.HP_TABLE_UI.listedActive)apply();
+    apply();
   }
 
   asn.addEventListener('change',apply);
@@ -239,7 +278,27 @@
   });
 
   document.addEventListener('hp-http-group-change',apply);
-  initialize().catch(err=>{
+  let switching=false;
+  const ready=initialize();
+
+  window.HP_HONEYPOT_READY=ready;
+
+  window.HP_SET_HONEYPOT=async scope=>{
+    await ready;
+
+    if(scope===window.HP_HONEYPOT_SCOPE)return;
+
+    if(switching)throw Error('SENSOR_SWITCH_BUSY');
+
+    switching=true;
+    try{
+      await initialize(scope);
+    }finally{
+      switching=false;
+    }
+  };
+
+  ready.catch(err=>{
     asn.replaceChildren(new Option('Data unavailable',''));
     asn.disabled=true;
     ip.disabled=true;
@@ -257,3 +316,7 @@
 // HP_TABLE_CONTROLS_V1
 
 // HP_ANALYZE_ROW_FOCUS_V1
+
+// HP_MULTISENSOR_FACETS_V1
+
+// HP_SENSOR_DAY_TOTALS_V1

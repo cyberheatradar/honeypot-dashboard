@@ -111,7 +111,17 @@
     let tcp = 0;
     let udp = 0;
 
-    for (const row of data.rows) {
+    const scopedRows=
+      window.HP_HONEYPOT_DAY_TOTALS||data.rows;
+
+    if(selectedDay&&
+       !scopedRows.some(r=>r.day===selectedDay)){
+      tcpCard.textContent='—';
+      udpCard.textContent='—';
+      return;
+    }
+
+    for (const row of scopedRows) {
       if (
         selectedDay &&
         row.day !== selectedDay
@@ -143,6 +153,11 @@
     udpCard.textContent = fmt(udp);
   }
 
+  document.addEventListener(
+    'hp-honeypot-changed',
+    ()=>queueMicrotask(updateCards)
+  );
+
   daySelect.addEventListener(
     "change",
     () => queueMicrotask(updateCards)
@@ -158,3 +173,5 @@
     updateCards();
   }
 })();
+
+// HP_MULTISENSOR_DAY_CARDS_V1

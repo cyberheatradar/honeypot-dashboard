@@ -50,14 +50,23 @@
   const fmt=n=>n.toLocaleString('en-US');
   const cache=new Map();
   let seq=0;
-  const manifestPromise=fetch('data/source-stats/manifest.json',{cache:'no-store'})
+  const manifests=new Map();
+  function manifestFor(scope){
+    if(!manifests.has(scope)){
+      manifests.set(scope,
+        fetch(window.HPSensorData.sourcePath(scope,'manifest'),{cache:'no-store'})
     .then(r=>{if(!r.ok)throw Error('manifest HTTP '+r.status);return r.json()})
-    .then(d=>{if(d.schema!=='hp-source-manifest-v1'||!Array.isArray(d.days))throw Error('manifest schema');return d});
-  function load(d){
-    if(!cache.has(d))cache.set(d,fetch('data/source-stats/'+d+'.json')
+    .then(d=>{if(d.schema!=='hp-source-manifest-v1'||!Array.isArray(d.days))throw Error('manifest schema');return d}));
+    }
+    return manifests.get(scope);
+  }
+
+  function load(scope,d){
+    const key=window.HPSensorData.sourcePath(scope,d);
+    if(!cache.has(key))cache.set(key,fetch(key)
       .then(r=>{if(!r.ok)throw Error('day HTTP '+r.status);return r.json()})
       .then(v=>{if(v.schema!=='hp-source-day-v1'||v.day!==d||!Array.isArray(v.sources)||!Array.isArray(v.rows))throw Error('day schema');return v}));
-    return cache.get(d);
+    return cache.get(key);
   }
 
   const lastRecords=new Map();
@@ -174,6 +183,7 @@
 
   async function render(){
     const ticket=++seq;
+    const scope=window.HP_HONEYPOT_SCOPE||'all';
     status.textContent='Loading source statistics...';
     const fDay=day.value,fCountry=country.value,fPort=port.value;
     const fAsn=window.HP_SOURCE_ASN||'';
@@ -183,12 +193,12 @@
     const matchIps=new Set(),matchAsns=new Set();
     const kind=window.HP_KIND||'TCP_SYN';
     try{
-      const manifest=await manifestPromise;
+      const manifest=await manifestFor(scope);
       const days=fDay?manifest.days.filter(d=>d===fDay):manifest.days;
       const ipCounts=new Map(),asnCounts=new Map(),orgCounts=new Map();
       let total=0;
       for(let i=0;i<days.length;i+=6){
-        const pages=await Promise.all(days.slice(i,i+6).map(load));
+        const pages=await Promise.all(days.slice(i,i+6).map(d=>load(scope,d)));
         if(ticket!==seq)return;
         for(const data of pages){
           for(const row of data.rows){
@@ -272,3 +282,5 @@
 // HP_ANALYZE_ROW_FOCUS_V1
 
 // HP_HIGHLIGHTED_ONLY_V1
+
+// HP_MULTISENSOR_RANKINGS_V1

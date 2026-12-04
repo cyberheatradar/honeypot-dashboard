@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
-  "total_matching_requests": 12662,
+  "total_matching_requests": 12925,
   "signal_totals": {
-    "common_probe_path": 12292,
-    "path_traversal": 261,
+    "common_probe_path": 12551,
+    "path_traversal": 265,
     "sensitive_file_probe": 91,
     "sqli_pattern": 18
   },
@@ -14,8 +14,8 @@
       "category": "Common application probe",
       "indicator": "Environment file discovery",
       "method": "GET",
-      "destination_port": 80,
-      "transport": "http",
+      "destination_port": 443,
+      "transport": "https",
       "response_status": 404,
       "matching_requests": 2604
     },
@@ -28,7 +28,7 @@
       "destination_port": 443,
       "transport": "https",
       "response_status": 404,
-      "matching_requests": 430
+      "matching_requests": 433
     },
     {
       "id": 3,
@@ -50,7 +50,7 @@
       "destination_port": 80,
       "transport": "http",
       "response_status": 404,
-      "matching_requests": 92
+      "matching_requests": 121
     },
     {
       "id": 5,
@@ -72,7 +72,7 @@
       "destination_port": 80,
       "transport": "http",
       "response_status": 404,
-      "matching_requests": 61
+      "matching_requests": 68
     },
     {
       "id": 7,
