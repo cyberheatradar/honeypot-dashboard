@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "total_matching_requests": 12925,
+  "total_matching_requests": 14428,
   "signal_totals": {
-    "common_probe_path": 12551,
-    "path_traversal": 265,
-    "sensitive_file_probe": 91,
+    "common_probe_path": 14039,
+    "path_traversal": 273,
+    "sensitive_file_probe": 98,
     "sqli_pattern": 18
   },
   "cases": [
@@ -14,10 +14,10 @@
       "category": "Common application probe",
       "indicator": "Environment file discovery",
       "method": "GET",
-      "destination_port": 443,
-      "transport": "https",
+      "destination_port": 80,
+      "transport": "http",
       "response_status": 404,
-      "matching_requests": 2604
+      "matching_requests": 3112
     },
     {
       "id": 2,
@@ -28,7 +28,7 @@
       "destination_port": 443,
       "transport": "https",
       "response_status": 404,
-      "matching_requests": 433
+      "matching_requests": 451
     },
     {
       "id": 3,
@@ -50,7 +50,7 @@
       "destination_port": 80,
       "transport": "http",
       "response_status": 404,
-      "matching_requests": 121
+      "matching_requests": 150
     },
     {
       "id": 5,
@@ -72,10 +72,21 @@
       "destination_port": 80,
       "transport": "http",
       "response_status": 404,
-      "matching_requests": 68
+      "matching_requests": 72
     },
     {
       "id": 7,
+      "signal_type": "common_probe_path",
+      "category": "Common application probe",
+      "indicator": "Application actuator discovery",
+      "method": "GET",
+      "destination_port": 443,
+      "transport": "https",
+      "response_status": 404,
+      "matching_requests": 40
+    },
+    {
+      "id": 8,
       "signal_type": "common_probe_path",
       "category": "Common application probe",
       "indicator": "WordPress login discovery",
@@ -84,17 +95,6 @@
       "transport": "http",
       "response_status": 404,
       "matching_requests": 39
-    },
-    {
-      "id": 8,
-      "signal_type": "common_probe_path",
-      "category": "Common application probe",
-      "indicator": "Application actuator discovery",
-      "method": "GET",
-      "destination_port": 443,
-      "transport": "https",
-      "response_status": 404,
-      "matching_requests": 38
     },
     {
       "id": 9,
