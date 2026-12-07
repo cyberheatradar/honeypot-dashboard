@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "total_matching_requests": 14428,
+  "total_matching_requests": 15420,
   "signal_totals": {
-    "common_probe_path": 14039,
-    "path_traversal": 273,
-    "sensitive_file_probe": 98,
+    "common_probe_path": 15024,
+    "path_traversal": 276,
+    "sensitive_file_probe": 102,
     "sqli_pattern": 18
   },
   "cases": [
@@ -17,7 +17,7 @@
       "destination_port": 80,
       "transport": "http",
       "response_status": 404,
-      "matching_requests": 3112
+      "matching_requests": 3389
     },
     {
       "id": 2,
@@ -28,7 +28,7 @@
       "destination_port": 443,
       "transport": "https",
       "response_status": 404,
-      "matching_requests": 451
+      "matching_requests": 480
     },
     {
       "id": 3,
@@ -72,7 +72,7 @@
       "destination_port": 80,
       "transport": "http",
       "response_status": 404,
-      "matching_requests": 72
+      "matching_requests": 74
     },
     {
       "id": 7,
