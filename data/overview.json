@@ -1,17 +1,12 @@
 {
-  "generated_utc": "2026-12-07 03:15 UTC",
+  "generated_utc": "2026-12-08 03:15 UTC",
   "metrics": {
-    "http_requests": 34477,
-    "unique_source_ips": 4464,
+    "http_requests": 32732,
+    "unique_source_ips": 4711,
     "destination_ports": 42,
-    "https_requests": 9278
+    "https_requests": 8928
   },
   "daily_utc": [
-    {
-      "date": "2026-11-30",
-      "requests": 6267,
-      "unique_sources": 604
-    },
     {
       "date": "2026-12-01",
       "requests": 2585,
@@ -41,112 +36,117 @@
       "date": "2026-12-06",
       "requests": 6306,
       "unique_sources": 1159
+    },
+    {
+      "date": "2026-12-07",
+      "requests": 4522,
+      "unique_sources": 1006
     }
   ],
   "ports": [
     {
       "port": 80,
-      "requests": 5574
+      "requests": 5786
     },
     {
       "port": 443,
-      "requests": 3823
+      "requests": 3610
     },
     {
       "port": 8080,
-      "requests": 1646
-    },
-    {
-      "port": 18080,
-      "requests": 1551
+      "requests": 1658
     },
     {
       "port": 3000,
-      "requests": 1052
-    },
-    {
-      "port": 8000,
-      "requests": 977
+      "requests": 1081
     },
     {
       "port": 8443,
-      "requests": 898
+      "requests": 1019
+    },
+    {
+      "port": 8000,
+      "requests": 968
+    },
+    {
+      "port": 8008,
+      "requests": 947
     },
     {
       "port": 8888,
-      "requests": 879
+      "requests": 865
+    },
+    {
+      "port": 5000,
+      "requests": 853
     },
     {
       "port": 2376,
-      "requests": 866
-    },
-    {
-      "port": 8081,
-      "requests": 803
+      "requests": 818
     }
   ],
   "countries": [
     {
       "country": "United States",
-      "requests": 6085
-    },
-    {
-      "country": "Japan",
-      "requests": 5358
+      "requests": 6696
     },
     {
       "country": "Germany",
-      "requests": 4600
-    },
-    {
-      "country": "Hungary",
-      "requests": 4188
-    },
-    {
-      "country": "Belgium",
-      "requests": 3101
+      "requests": 4590
     },
     {
       "country": "United Kingdom",
-      "requests": 2743
+      "requests": 3881
+    },
+    {
+      "country": "Hungary",
+      "requests": 3861
+    },
+    {
+      "country": "Belgium",
+      "requests": 3376
+    },
+    {
+      "country": "Japan",
+      "requests": 2853
     },
     {
       "country": "Netherlands",
-      "requests": 2488
+      "requests": 1486
     },
     {
       "country": "China",
-      "requests": 1025
+      "requests": 1034
     },
     {
       "country": "France",
-      "requests": 962
+      "requests": 964
     },
     {
       "country": "Hong Kong",
-      "requests": 710
+      "requests": 656
     }
   ],
   "asns": [
     {
-      "asn": 63949,
-      "organization": "Akamai Technologies, Inc.",
-      "requests": 5745
-    },
-    {
       "asn": 204428,
       "organization": "SS-Net",
-      "requests": 4188
+      "requests": 3859
     },
     {
-      "asn": 43515,
-      "organization": "Google Ireland Limited",
-      "requests": 2900
+      "asn": 63949,
+      "organization": "Akamai Technologies, Inc.",
+      "requests": 3318
     },
     {
       "asn": 25369,
       "organization": "Hydra Communications Ltd",
-      "requests": 2843
+      "requests": 3192
+    },
+    {
+      "asn": 43515,
+      "organization": "Google Ireland Limited",
+      "requests": 3162
     },
     {
       "asn": 213790,
@@ -154,52 +154,48 @@
       "requests": 2085
     },
     {
-      "asn": 51396,
-      "organization": "Pfcloud UG (haftungsbeschrankt)",
-      "requests": 1424
-    },
-    {
       "asn": 62240,
       "organization": "Clouvider Limited",
       "requests": 1152
     },
     {
-      "asn": 396982,
-      "organization": "Google LLC",
-      "requests": 1030
-    },
-    {
       "asn": 398324,
       "organization": "Censys, Inc.",
-      "requests": 1002
+      "requests": 1125
+    },
+    {
+      "asn": 396982,
+      "organization": "Google LLC",
+      "requests": 1098
     },
     {
       "asn": 8075,
       "organization": "Microsoft Corporation",
-      "requests": 980
+      "requests": 931
+    },
+    {
+      "asn": 14061,
+      "organization": "DigitalOcean, LLC",
+      "requests": 850
     }
   ],
   "signals": [
     {
       "type": "common_probe_path",
-      "requests": 3824
+      "requests": 3789
     },
     {
       "type": "path_traversal",
-      "requests": 123
+      "requests": 37
     },
     {
       "type": "sensitive_file_probe",
-      "requests": 49
-    },
-    {
-      "type": "sqli_pattern",
-      "requests": 18
+      "requests": 13
     }
   ],
   "attribution": "IP geolocation by DB-IP Lite (CC BY 4.0)",
   "period_key": "7days",
-  "period_start_utc": "2026-11-30 00:00 UTC",
-  "period_end_exclusive_utc": "2026-12-07 00:00 UTC",
+  "period_start_utc": "2026-12-01 00:00 UTC",
+  "period_end_exclusive_utc": "2026-12-08 00:00 UTC",
   "partial_initial_coverage": false
 }
