@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "total_matching_requests": 16024,
+  "total_matching_requests": 16709,
   "signal_totals": {
-    "common_probe_path": 15621,
-    "path_traversal": 281,
-    "sensitive_file_probe": 104,
+    "common_probe_path": 16290,
+    "path_traversal": 285,
+    "sensitive_file_probe": 116,
     "sqli_pattern": 18
   },
   "cases": [
@@ -17,7 +17,7 @@
       "destination_port": 80,
       "transport": "http",
       "response_status": 404,
-      "matching_requests": 3671
+      "matching_requests": 3874
     },
     {
       "id": 2,
@@ -28,7 +28,7 @@
       "destination_port": 443,
       "transport": "https",
       "response_status": 404,
-      "matching_requests": 486
+      "matching_requests": 497
     },
     {
       "id": 3,
@@ -54,17 +54,6 @@
     },
     {
       "id": 5,
-      "signal_type": "path_traversal",
-      "category": "Path traversal probe",
-      "indicator": "Parent-directory traversal",
-      "method": "GET",
-      "destination_port": 443,
-      "transport": "https",
-      "response_status": 404,
-      "matching_requests": 82
-    },
-    {
-      "id": 6,
       "signal_type": "common_probe_path",
       "category": "Common application probe",
       "indicator": "CGI endpoint discovery",
@@ -72,7 +61,18 @@
       "destination_port": 80,
       "transport": "http",
       "response_status": 404,
-      "matching_requests": 78
+      "matching_requests": 84
+    },
+    {
+      "id": 6,
+      "signal_type": "path_traversal",
+      "category": "Path traversal probe",
+      "indicator": "Parent-directory traversal",
+      "method": "GET",
+      "destination_port": 443,
+      "transport": "https",
+      "response_status": 404,
+      "matching_requests": 83
     },
     {
       "id": 7,
@@ -83,7 +83,7 @@
       "destination_port": 443,
       "transport": "https",
       "response_status": 404,
-      "matching_requests": 40
+      "matching_requests": 42
     },
     {
       "id": 8,
