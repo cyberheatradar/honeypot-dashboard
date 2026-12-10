@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "total_matching_requests": 16709,
+  "total_matching_requests": 17752,
   "signal_totals": {
-    "common_probe_path": 16290,
-    "path_traversal": 285,
-    "sensitive_file_probe": 116,
+    "path_traversal": 290,
+    "common_probe_path": 17322,
+    "sensitive_file_probe": 122,
     "sqli_pattern": 18
   },
   "cases": [
@@ -17,7 +17,7 @@
       "destination_port": 80,
       "transport": "http",
       "response_status": 404,
-      "matching_requests": 3874
+      "matching_requests": 4244
     },
     {
       "id": 2,
@@ -28,7 +28,7 @@
       "destination_port": 443,
       "transport": "https",
       "response_status": 404,
-      "matching_requests": 497
+      "matching_requests": 514
     },
     {
       "id": 3,
@@ -50,7 +50,7 @@
       "destination_port": 80,
       "transport": "http",
       "response_status": 404,
-      "matching_requests": 150
+      "matching_requests": 152
     },
     {
       "id": 5,
@@ -61,7 +61,7 @@
       "destination_port": 80,
       "transport": "http",
       "response_status": 404,
-      "matching_requests": 84
+      "matching_requests": 86
     },
     {
       "id": 6,
@@ -72,7 +72,7 @@
       "destination_port": 443,
       "transport": "https",
       "response_status": 404,
-      "matching_requests": 83
+      "matching_requests": 85
     },
     {
       "id": 7,
@@ -80,10 +80,10 @@
       "category": "Common application probe",
       "indicator": "Application actuator discovery",
       "method": "GET",
-      "destination_port": 443,
-      "transport": "https",
+      "destination_port": 80,
+      "transport": "http",
       "response_status": 404,
-      "matching_requests": 42
+      "matching_requests": 47
     },
     {
       "id": 8,
@@ -94,7 +94,7 @@
       "destination_port": 80,
       "transport": "http",
       "response_status": 404,
-      "matching_requests": 39
+      "matching_requests": 40
     },
     {
       "id": 9,

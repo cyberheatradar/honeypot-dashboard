@@ -1,17 +1,12 @@
 {
-  "generated_utc": "2026-12-09 03:15 UTC",
+  "generated_utc": "2026-12-10 03:15 UTC",
   "metrics": {
-    "http_requests": 39485,
-    "unique_source_ips": 5140,
+    "http_requests": 45904,
+    "unique_source_ips": 5519,
     "destination_ports": 42,
-    "https_requests": 10567
+    "https_requests": 12695
   },
   "daily_utc": [
-    {
-      "date": "2026-12-02",
-      "requests": 3321,
-      "unique_sources": 762
-    },
     {
       "date": "2026-12-03",
       "requests": 3362,
@@ -41,137 +36,142 @@
       "date": "2026-12-08",
       "requests": 8639,
       "unique_sources": 1171
+    },
+    {
+      "date": "2026-12-09",
+      "requests": 9740,
+      "unique_sources": 1413
     }
   ],
   "ports": [
     {
       "port": 80,
-      "requests": 6638
+      "requests": 8626
     },
     {
       "port": 443,
-      "requests": 3930
+      "requests": 4195
     },
     {
       "port": 8080,
-      "requests": 2050
-    },
-    {
-      "port": 3000,
-      "requests": 1292
-    },
-    {
-      "port": 8000,
-      "requests": 1221
+      "requests": 3268
     },
     {
       "port": 8443,
-      "requests": 1191
+      "requests": 2278
     },
     {
-      "port": 8008,
-      "requests": 1100
+      "port": 3000,
+      "requests": 1355
+    },
+    {
+      "port": 8000,
+      "requests": 1238
+    },
+    {
+      "port": 2376,
+      "requests": 1183
     },
     {
       "port": 8888,
-      "requests": 1070
+      "requests": 1145
     },
     {
       "port": 5000,
-      "requests": 1027
+      "requests": 1143
     },
     {
-      "port": 8081,
-      "requests": 980
+      "port": 8008,
+      "requests": 1123
     }
   ],
   "countries": [
     {
       "country": "United States",
-      "requests": 7799
+      "requests": 8478
     },
     {
       "country": "Japan",
-      "requests": 6131
-    },
-    {
-      "country": "Germany",
-      "requests": 4835
+      "requests": 6141
     },
     {
       "country": "Hungary",
-      "requests": 4811
+      "requests": 5659
     },
     {
-      "country": "United Kingdom",
-      "requests": 4236
-    },
-    {
-      "country": "Belgium",
-      "requests": 3761
+      "country": "Germany",
+      "requests": 5122
     },
     {
       "country": "Netherlands",
-      "requests": 1564
+      "requests": 4901
+    },
+    {
+      "country": "United Kingdom",
+      "requests": 4530
+    },
+    {
+      "country": "Belgium",
+      "requests": 4067
     },
     {
       "country": "France",
-      "requests": 863
+      "requests": 978
     },
     {
       "country": "China",
-      "requests": 820
+      "requests": 862
     },
     {
-      "country": "Sweden",
-      "requests": 590
+      "country": "Singapore",
+      "requests": 584
     }
   ],
   "asns": [
     {
       "asn": 63949,
       "organization": "Akamai Technologies, Inc.",
-      "requests": 6672
+      "requests": 6704
     },
     {
       "asn": 204428,
       "organization": "SS-Net",
-      "requests": 4808
-    },
-    {
-      "asn": 43515,
-      "organization": "Google Ireland Limited",
-      "requests": 3530
+      "requests": 5656
     },
     {
       "asn": 25369,
       "organization": "Hydra Communications Ltd",
-      "requests": 3525
+      "requests": 3818
+    },
+    {
+      "asn": 43515,
+      "organization": "Google Ireland Limited",
+      "requests": 3802
+    },
+    {
+      "asn": 62068,
+      "organization": "SpectraIP B.V.",
+      "requests": 3151
     },
     {
       "asn": 213790,
       "organization": "Limited Network LTD",
-      "requests": 2379
+      "requests": 2718
     },
     {
       "asn": 396982,
       "organization": "Google LLC",
-      "requests": 1332
-    },
-    {
-      "asn": 398324,
-      "organization": "Censys, Inc.",
-      "requests": 1265
+      "requests": 1459
     },
     {
       "asn": 14061,
       "organization": "DigitalOcean, LLC",
-      "requests": 1200
+      "requests": 1349
     },
     {
-      "asn": 8075,
-      "organization": "Microsoft Corporation",
-      "requests": 1154
+      "asn": 398324,
+      "organization": "Censys, Inc.",
+      "requests": 1347
     },
     {
       "asn": 62240,
@@ -182,20 +182,20 @@
   "signals": [
     {
       "type": "common_probe_path",
-      "requests": 4314
-    },
-    {
-      "type": "path_traversal",
-      "requests": 41
+      "requests": 5030
     },
     {
       "type": "sensitive_file_probe",
-      "requests": 25
+      "requests": 31
+    },
+    {
+      "type": "path_traversal",
+      "requests": 29
     }
   ],
   "attribution": "IP geolocation by DB-IP Lite (CC BY 4.0)",
   "period_key": "7days",
-  "period_start_utc": "2026-12-02 00:00 UTC",
-  "period_end_exclusive_utc": "2026-12-09 00:00 UTC",
+  "period_start_utc": "2026-12-03 00:00 UTC",
+  "period_end_exclusive_utc": "2026-12-10 00:00 UTC",
   "partial_initial_coverage": false
 }
