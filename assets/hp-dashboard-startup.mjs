@@ -233,8 +233,13 @@ async function run() {
 
   const detailStatus=document.createElement("span");
 
-  detailStatus.textContent=
-    "Details load automatically when needed. ";
+  function setDetailNotice(text){
+    detailStatus.textContent=text;
+    notice.hidden=!text.trim();
+    notice.style.display=notice.hidden?"none":"";
+  }
+
+  setDetailNotice("");
 
   const detailButton=document.createElement("button");
 
@@ -272,8 +277,9 @@ async function run() {
     workspace.inert=true;
     detailButton.disabled=true;
 
-    detailStatus.textContent=
-      "Loading verified details. Filters unavailable during loading. ";
+    setDetailNotice(
+      "Loading verified details. Filters unavailable during loading. "
+    );
 
     const before=calls.length;
     const startedAt=performance.now();
@@ -366,8 +372,7 @@ async function run() {
 
         workspace.inert=false;
 
-        detailStatus.textContent=
-          "Detailed filters ready. ";
+        setDetailNotice("");
 
         detailButton.hidden=true;
 
@@ -376,8 +381,9 @@ async function run() {
 
         workspace.inert=true;
 
-        detailStatus.textContent=
-          "Detail activation failed. Reload to retry. ";
+        setDetailNotice(
+          "Detail activation failed. Reload to retry. "
+        );
 
         detailButton.hidden=false;
         detailButton.disabled=false;
@@ -677,8 +683,7 @@ async function run() {
 
     workspace.style.opacity="0";
 
-    detailStatus.textContent=
-      "Loading verified date selection...";
+    setDetailNotice("Loading verified date selection...");
 
     const before=calls.length;
     const transitionErrors=[];
@@ -760,9 +765,11 @@ async function run() {
       workspace.inert=false;
       workspace.style.opacity=previousOpacity;
 
-      detailStatus.textContent=committedDay
-        ?"Verified day: "+committedDay+" UTC."
-        :"Details load automatically when needed.";
+      setDetailNotice(
+        committedDay
+          ?"Verified day: "+committedDay+" UTC."
+          :""
+      );
 
     }catch(error){
       detailPhase="failed";
@@ -770,8 +777,9 @@ async function run() {
 
       workspace.inert=true;
 
-      detailStatus.textContent=
-        "Date data unavailable (not zero observations). ";
+      setDetailNotice(
+        "Date data unavailable (not zero observations). "
+      );
 
       const retryDay=document.createElement("button");
 
@@ -875,7 +883,7 @@ async function run() {
     getPhase:()=>detailPhase==="day"
       ?"summary":detailPhase,
     report:text=>{
-      detailStatus.textContent=text;
+      setDetailNotice(text);
     }
   });
 
