@@ -1,3 +1,4 @@
+// HP_MULTI_SOURCE_SIGMA_GUI_V1
 (()=>{
 'use strict';
 // HP_ANALYZE_TABS_V1
@@ -520,13 +521,8 @@ try {
 
    if(!sigmaInfo)return;
 
-   if(scope==='all'){
-     attackStatus.textContent +=
-       ' | Sigma coverage: hp01 only';
-   }else if(scope!=='hp01'){
-     attackStatus.textContent +=
-       ' | Selected sensor not evaluated';
-   }
+   attackStatus.textContent +=
+      ' | HTTP analysis across collected sensors';
  }
 
  function renderSigmaCore(){
@@ -568,8 +564,7 @@ try {
    const udp=window.HP_KIND==='UDP';
 
    const covered=!udp&&
-     (!day||sigmaInfo.coverage_days.includes(day))&&
-     (hp==='all'||hp==='hp01');
+     (!day||sigmaInfo.coverage_days.includes(day));
 
    syncHttpGroup();
 
@@ -923,7 +918,7 @@ try {
    const days=sigmaInfo.coverage_days;
 
    attackStatus.textContent=
-     'Manual PoC · '+sigmaInfo.catalog_rules+' rules'+
+     'Daily Sigma analysis · '+sigmaInfo.catalog_rules+' rules'+
      ' · '+sigmaInfo.evaluated_rules+' evaluated'+
      ' · '+sigmaInfo.matched_rules+' matched'+
      ' · '+sigmaInfo.not_evaluated_rules+' not evaluated'+
@@ -1166,7 +1161,7 @@ try {
          ?'Sigma data unavailable'
          :udp
           ?'HTTP Sigma analysis is not applicable to UDP'
-          :'No matching Sigma indicators in this PoC')
+          :'No matching Sigma indicators in selected observations')
        :agentMode
        ?(!agentInfo||agentInfo.status==='unavailable'
          ?'Agent intelligence unavailable'
@@ -1184,7 +1179,7 @@ try {
      attackStatus.textContent=
        !sigmaInfo
        ?'Sigma unavailable (not zero matches)'
-       :'Manual PoC · SigmaHQ · '+
+       :'Daily Sigma analysis · SigmaHQ · '+
          sigmaInfo.evaluated_rules+' evaluated rules'+
          ' · '+days[0]+' – '+days[days.length-1]+
          ' · '+fmt(ranked.reduce(
@@ -1210,8 +1205,8 @@ try {
    if(agentMode){
      attackStatus.textContent=
        !agentInfo||agentInfo.status==='unavailable'
-       ?'ThreatDefence data unavailable (not zero matches)'
-       :'ThreatDefence · '+agentInfo.status+
+       ?'Multi-source CTI data unavailable (not zero matches)'
+       :'Multi-source CTI · '+agentInfo.status+
          ' · snapshot '+agentInfo.snapshot_utc.slice(0,10)+
          ' · Exposure is not attack attribution'+
          ' · IOC is a reported address match'+
