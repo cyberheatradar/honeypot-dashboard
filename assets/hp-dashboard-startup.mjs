@@ -1,6 +1,5 @@
-import { createDayDetail } from "./hp-day-detail.mjs";
 import { installAutoDetailGate } from "./hp-range-auto-detail-gate-r1.mjs";
-const LEGACY_SCRIPTS = Object.freeze(["assets/hp-table-ui.js", "assets/poc-summary-allports-bootstrap.js", "assets/hp-range-packet-presentation.js?v=94d37b58a41f", "assets/poc-dual-map.js", "assets/poc-dual-unified-globe.js", "assets/poc-range-filter-counts.js", "assets/poc-r2-hp-sensor-data.js", "assets/poc-range-source-facets.js?v=efc329c46497", "assets/poc-shared-source-stats.js?v=216c3d4f80cd", "assets/search-filters.js", "assets/ranking-click.js", "assets/poc-legacy-hp-status-preview.js?v=068fb78fcc99", "assets/poc-r2-hp-ip-ranking-v2.js", "assets/poc-dual-port-insights.js", "assets/poc-lazy-sigma-analyze-tabs.js"]);
+const LEGACY_SCRIPTS = Object.freeze(["assets/hp-table-ui.js", "assets/poc-summary-allports-bootstrap.js", "assets/hp-range-packet-presentation.js?v=93e13d3f73e0", "assets/poc-dual-map.js", "assets/poc-dual-unified-globe.js", "assets/poc-range-filter-counts.js?v=f5a7fca4b834", "assets/poc-r2-hp-sensor-data.js", "assets/poc-range-source-facets.js?v=28db807a0537", "assets/poc-shared-source-stats.js", "assets/search-filters.js?v=ec2b6acfd18a", "assets/ranking-click.js", "assets/poc-legacy-hp-status-preview.js?v=f1677860edf9", "assets/poc-r2-hp-ip-ranking-v2.js", "assets/poc-dual-port-insights.js", "assets/poc-lazy-sigma-analyze-tabs.js?v=bfaef8d976e6"]);
 
 import { createDataLoader } from "./hp-data-loader.mjs";
 import { createObservationData } from "./hp-observation-data.mjs?v=5b213310e34a";
@@ -229,7 +228,13 @@ async function run() {
 
   workspace.inert=true;
 
+  // Shown above the page, so loading never moves the layout.
   const notice=document.createElement("p");
+
+  notice.style.cssText=
+    "position:fixed;top:12px;left:50%;transform:translateX(-50%);"+
+    "z-index:50;margin:0;padding:10px 16px;border-radius:8px;"+
+    "border:1px solid #42506a;background:#101b2c;color:#eff7ff";
 
   const detailStatus=document.createElement("span");
 
@@ -252,42 +257,20 @@ async function run() {
   notice.append(detailStatus,detailButton);
   workspace.before(notice);
 
-  // Detailed rows grow with every day and sensor, so
-  // filters start with the latest days only.
-  const DETAIL_DAYS=30;
+  // The selected day decides which details are loaded:
+  // that day only, or every day when "All" is selected.
   const allDays=packetSummary.day_totals.map(r=>r[0]).sort();
+  const daySelect=document.getElementById("f-day");
 
-  function detailRange(){
-    const recent=allDays.slice(-DETAIL_DAYS);
-    const selected=document.getElementById("f-day")?.value;
+  ensure(
+    daySelect?.tagName==="SELECT"&&allDays.length>0,
+    "DAY_SELECT_MISSING"
+  );
 
-    return recent.length===allDays.length||
-      (selected&&!recent.includes(selected))
-        ?null:recent;
-  }
+  window.HP_DEFAULT_DAY=allDays.at(-1);
 
-  function showDetailRange(days){
-    document.getElementById("hp-detail-range")?.remove();
-    if(!days)return;
-
-    const line=document.createElement("p");
-    const button=document.createElement("button");
-
-    line.id="hp-detail-range";
-    line.style.cssText="margin:0 0 12px;font-size:.85rem";
-    line.textContent=
-      "Map, IP / ASN / port / country rankings and filters: last "+
-      days.length+" days ("+days[0]+" to "+days.at(-1)+" UTC). ";
-
-    button.type="button";
-    button.textContent="Use all "+allDays.length+" days";
-    button.addEventListener(
-      "click",()=>{void loadDetails(null);},{once:true}
-    );
-
-    line.append(button);
-    workspace.before(line);
-  }
+  let loadedDay="";
+  let dayReplay=false;
 
   let detailPhase="summary";
   let detailPromise=null;
@@ -298,6 +281,7 @@ async function run() {
   window.HP_DETAIL_STATE=Object.freeze({
     status:()=>({
       phase:detailPhase,
+      day:loadedDay,
       rows:detailRows,
       requests:detailRequests,
       durationMs:detailMs,
@@ -307,21 +291,21 @@ async function run() {
   });
 
   function activateDetails(){
-    if(detailPromise)return detailPromise;
     if(detailPhase==="ready")return Promise.resolve();
 
-    return loadDetails(detailRange());
+    return detailPhase==="loading"?detailPromise:loadDetails("");
   }
 
-  // Runs again with null to extend the range to every day.
-  function loadDetails(days){
+  // Active filters and the sensor are kept.
+  function loadDetails(day){
+    const days=day?[day]:null;
+
     detailPhase="loading";
     workspace.inert=true;
+    workspace.style.opacity=".4";
     detailButton.disabled=true;
 
-    setDetailNotice(
-      "Loading verified details. Filters unavailable during loading. "
-    );
+    setDetailNotice("Loading "+(day||"all days")+"... ");
 
     const before=calls.length;
     const startedAt=performance.now();
@@ -403,7 +387,13 @@ async function run() {
 
         committed=true;
 
+        loadedDay=day;
+        daySelect.value=day;
+
+        ensure(daySelect.value===day,"DAY_OPTION_MISSING");
+
         await window.HP_PACKET_VIEW.activateDetails(full,days);
+        replayDayChange();
 
         // Allow synchronous renderers and scheduled
         // microtasks to finish before unlocking controls.
@@ -423,9 +413,9 @@ async function run() {
         detailPhase="ready";
 
         workspace.inert=false;
+        workspace.style.opacity="";
 
         setDetailNotice("");
-        showDetailRange(days);
 
         detailButton.hidden=true;
 
@@ -644,61 +634,6 @@ async function run() {
     )
   });
 
-  document.getElementById(
-    "hp-poc-status"
-  ).remove();
-
-  document.body.removeAttribute(
-    "data-hp-poc-loading"
-  );
-
-  workspace.inert=false;
-
-
-  const dayRange=createDayDetail({
-    loader,
-    observations
-  });
-
-  const daySelect=document.getElementById("f-day");
-
-  ensure(
-    daySelect?.tagName==="SELECT",
-    "DAY_SELECT_MISSING"
-  );
-
-  let committedDay="";
-  let dayBusy=false;
-  let dayReplay=false;
-  let dayTransitions=0;
-  let dayFetches=0;
-  let dayRows=0;
-  let dayPackets=null;
-  let dayProtocolTotals=null;
-  let dayError=null;
-
-  window.HP_DAY_RANGE=Object.freeze({
-    status:()=>({
-      phase:detailPhase,
-      coverage:window.HP_PACKET_VIEW.coverage,
-      day:window.HP_PACKET_VIEW.coverage==="day"
-        ?committedDay:null,
-      selectedDay:daySelect.value||null,
-      transitions:dayTransitions,
-      lastAdditionalFetches:dayFetches,
-      rows:window.HP_PACKET_VIEW.coverage==="day"
-        ?dayRows
-        :window.HP_PACKET_VIEW.coverage==="full"
-        ?detailRows:0,
-      packets:window.HP_PACKET_VIEW.coverage==="day"
-        ?dayPackets:null,
-      protocolTotals:
-        window.HP_PACKET_VIEW.coverage==="day"
-        ?dayProtocolTotals:null,
-      error:dayError
-    })
-  });
-
   function noOtherFilters(){
     return window.HP_HONEYPOT_SCOPE==="all"&&
       !window.HP_HTTP_GROUP_IP_SET&&
@@ -719,203 +654,73 @@ async function run() {
     }
   }
 
-  async function changeDay(requested){
-    if(dayBusy)return;
-
-    if(requested===committedDay){
-      daySelect.value=committedDay;
+  async function changeDay(day){
+    if(day===loadedDay){
       replayDayChange();
-      return;
+    }else if(day||!noOtherFilters()){
+      await loadDetails(day);
+    }else{
+      // Unfiltered totals of all days need no details.
+      loadedDay="";
+      daySelect.value="";
+      detailPhase="summary";
+
+      await window.HP_PACKET_VIEW.restoreSummary();
+      replayDayChange();
     }
 
-    dayBusy=true;
-    detailPhase="day-loading";
-    workspace.inert=true;
+    const url=new URL(location.href);
 
-    const previousOpacity=workspace.style.opacity;
+    if(loadedDay===window.HP_DEFAULT_DAY)
+      url.searchParams.delete("day");
+    else
+      url.searchParams.set("day",loadedDay||"all");
 
-    workspace.style.opacity="0";
-
-    setDetailNotice("Loading verified date selection...");
-
-    const before=calls.length;
-    const transitionErrors=[];
-
-    const capture=event=>{
-      transitionErrors.push(
-        event.message||
-        event.reason?.message||
-        "DAY_RENDER_ERROR"
-      );
-    };
-
-    window.addEventListener("error",capture);
-    window.addEventListener("unhandledrejection",capture);
-
-    try{
-      ensure(
-        noOtherFilters(),
-        "DAY_SCOPE_NOT_SUPPORTED"
-      );
-
-      if(requested){
-        const detail=await dayRange.loadDay(
-          requested
-        );
-
-        ensure(
-          detail.generation===
-            releaseState.pointer.generation,
-          "DAY_GENERATION_MISMATCH"
-        );
-
-        ensure(
-          [...daySelect.options].some(
-            option=>option.value===requested
-          ),
-          "DAY_OPTION_MISSING"
-        );
-
-        daySelect.value=requested;
-
-        window.HP_PACKET_VIEW.activateDay(detail);
-
-        committedDay=requested;
-        dayRows=detail.packetRows.length;
-        dayPackets=detail.packets;
-        dayProtocolTotals=detail.protocolTotals;
-        detailPhase="day";
-
-      }else{
-        daySelect.value="";
-
-        window.HP_PACKET_VIEW.restoreSummary();
-
-        committedDay="";
-        dayRows=0;
-        dayPackets=null;
-        dayProtocolTotals=null;
-        detailPhase="summary";
-      }
-
-      replayDayChange();
-
-      await new Promise(resolve=>setTimeout(resolve,0));
-
-      ensure(
-        transitionErrors.length===0,
-        "DAY_RENDER_FAILED"
-      );
-
-      ensure(
-        daySelect.value===committedDay,
-        "DAY_SELECTION_CHANGED"
-      );
-
-      dayTransitions++;
-      dayError=null;
-
-      workspace.inert=false;
-      workspace.style.opacity=previousOpacity;
-
-      setDetailNotice(
-        committedDay
-          ?"Verified day: "+committedDay+" UTC."
-          :""
-      );
-
-    }catch(error){
-      detailPhase="failed";
-      dayError=error.message;
-
-      workspace.inert=true;
-
-      setDetailNotice(
-        "Date data unavailable (not zero observations). "
-      );
-
-      const retryDay=document.createElement("button");
-
-      retryDay.type="button";
-      retryDay.textContent="Reload";
-      retryDay.addEventListener(
-        "click",()=>location.reload(),{once:true}
-      );
-
-      notice.append(retryDay);
-
-      console.error(
-        "DAY_RANGE_FAILED",
-        error,
-        transitionErrors
-      );
-
-    }finally{
-      dayFetches=calls.length-before;
-
-      dayBusy=false;
-
-      window.removeEventListener("error",capture);
-      window.removeEventListener(
-        "unhandledrejection",capture
-      );
-    }
+    history.replaceState(history.state,"",url);
   }
 
   window.addEventListener("change",event=>{
-    if(event.target!==daySelect||dayReplay)
-      return;
+    if(event.target!==daySelect||dayReplay)return;
 
-    // Full coverage already loaded: retain the
-    // original filter behavior.
-    if(detailPhase==="ready")
-      return;
+    // Every day is loaded: the day is an ordinary filter.
+    if(detailPhase==="ready"&&
+       !window.HP_PACKET_VIEW.detailDays)return;
 
     event.stopImmediatePropagation();
-
-    if(dayBusy||
-       !["summary","day"].includes(detailPhase)){
-      daySelect.value=committedDay;
-      return;
-    }
 
     const requested=daySelect.value;
 
-    // Keep old selection until the new coverage
-    // has been downloaded and validated.
-    daySelect.value=committedDay;
+    // Keep the old selection until its data is replaced.
+    daySelect.value=loadedDay;
 
-    void changeDay(requested);
+    if(["summary","ready"].includes(detailPhase))
+      void changeDay(requested);
   },true);
 
-  window.addEventListener("click",event=>{
-    if(detailPhase!=="day"||
-       !(event.target instanceof Element))
-      return;
+  const requestedDay=
+    new URLSearchParams(location.search).get("day");
 
-    const button=event.target.closest("button");
-
-    if(!button||
-       !workspace.contains(button)||
-       button.textContent.trim()!=="Clear All Filters"||
-       !noOtherFilters())
-      return;
-
-    event.preventDefault();
-    event.stopImmediatePropagation();
-
-    daySelect.value="";
-
-    daySelect.dispatchEvent(
-      new Event("change",{bubbles:true})
+  if(requestedDay!=="all"){
+    await loadDetails(
+      allDays.includes(requestedDay)
+        ?requestedDay:window.HP_DEFAULT_DAY
     );
-  },true);
+  }
 
+  document.getElementById(
+    "hp-poc-status"
+  ).remove();
+
+  document.body.removeAttribute(
+    "data-hp-poc-loading"
+  );
+
+  if(detailPhase!=="failed")workspace.inert=false;
 
   window.HP_PREPARE_SENSOR_SWITCH=async()=>{
     if(detailPhase!=="ready"){
       ensure(
-        ["summary","day","loading"].includes(detailPhase),
+        ["summary","loading"].includes(detailPhase),
         "SENSOR_DETAIL_STATE_INVALID"
       );
 
@@ -933,10 +738,10 @@ async function run() {
   window.HP_AUTO_DETAIL=installAutoDetailGate({
     workspace,
     activate:activateDetails,
-    getPhase:()=>detailPhase==="day"
-      ?"summary":detailPhase,
+    getPhase:()=>detailPhase,
     report:text=>{
       setDetailNotice(text);
+      setTimeout(()=>setDetailNotice(""),4000);
     }
   });
 

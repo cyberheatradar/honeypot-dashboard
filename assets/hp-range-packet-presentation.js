@@ -57,38 +57,20 @@
       return detailDays;
     },
 
-    activateDay(detail){
-      if(coverage==="full"||
-         detail.schema!=="hp-selected-day-detail-v1"||
-         detail.fullPeriod!==false||
-         typeof window.HP_ACCEPT_DAY_DETAILS!=="function"){
-        throw Error("DAY_TRANSITION_INVALID");
-      }
-
-      summaryActive=false;
-      coverage="day";
-
-      window.HP_ACCEPT_DAY_DETAILS(detail);
-    },
-
     restoreSummary(){
-      if(coverage!=="day"||
+      if(coverage!=="full"||
          typeof window.HP_RESTORE_PACKET_SUMMARY!=="function"){
         throw Error("SUMMARY_RESTORE_INVALID");
       }
 
       summaryActive=true;
       coverage="summary";
+      detailDays=null;
 
-      window.HP_RESTORE_PACKET_SUMMARY();
+      return window.HP_RESTORE_PACKET_SUMMARY();
     },
 
     activateDetails(data,days=null){
-      const extend=coverage==="full"&&detailDays&&!days;
-
-      if(coverage==="full"&&!extend)
-        throw Error('DETAILS_ALREADY_ACTIVE');
-
       if(typeof window.HP_ACCEPT_PACKET_DETAILS!==
          'function')
         throw Error('DETAIL_CONSUMER_MISSING');
@@ -97,7 +79,7 @@
       coverage="full";
       detailDays=days===null?null:new Set(days);
 
-      return window.HP_ACCEPT_PACKET_DETAILS(data,extend);
+      return window.HP_ACCEPT_PACKET_DETAILS(data);
     },
     mode(){
       const value=modes.get(window.HP_KIND);

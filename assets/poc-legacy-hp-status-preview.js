@@ -51,7 +51,7 @@
 
   select.disabled=true;
 
-  for(let i=1;i<=5;i++){
+  for(let i=1;i<=6;i++){
     const id='hp'+String(i).padStart(2,'0');
     const option=new Option(id+' · Not connected',id);
     option.disabled=true;
@@ -105,7 +105,7 @@
         available.add(sensor.id);
     }
 
-    // Sensors beyond the five placeholders above.
+    // Sensors beyond the placeholders above.
     for(const id of [...available].sort()){
       if(![...select.options].some(o=>o.value===id))
         select.append(new Option(id,id));

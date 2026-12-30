@@ -230,7 +230,6 @@
     const kind=window.HP_KIND||'TCP_SYN';
     try{
       if(scope==='all'&&!fDay&&!focused&&
-         !window.HP_PACKET_VIEW.detailDays&&
          !window.HP_TABLE_UI.listedActive){
 
         const mode=
@@ -268,9 +267,7 @@
       }
 
       const manifest=await manifestFor(scope);
-      const range=window.HP_PACKET_VIEW.detailDays;
-      const days=manifest.days.filter(d=>
-        fDay?d===fDay:!range||range.has(d));
+      const days=fDay?manifest.days.filter(d=>d===fDay):manifest.days;
       const ipCounts=new Map(),asnCounts=new Map(),orgCounts=new Map();
       let total=0;
       for(let i=0;i<days.length;i+=6){

@@ -1598,7 +1598,7 @@ try {
      ]);
 
      scanStatus.textContent=
-       'Source IP scanning breadth · '+coverage+
+       'Source IP scanning breadth \u00b7 '+(q.day||coverage)+
        ' · '+scanFmt(byIp.size)+' IPs'+
        ' · '+scanFmt(total)+' packets'+note+
        ' · Sweep labels describe port breadth, not malicious intent';
@@ -1908,9 +1908,13 @@ try {
      grid.append(wrap);
    }
 
+   // Clearing returns to the day shown at startup.
+   const initial=el=>
+     el.id==='f-day'?window.HP_DEFAULT_DAY||'':'';
+
    function refresh(){
      const active=
-       controls.some(el=>el.value.trim()!=='')||
+       controls.some(el=>el.value.trim()!==initial(el))||
        searchInputs.some(el=>el.value.trim()!=='')||
        Boolean(hp&&hp.value!==hpDefault)||
        Boolean(httpGroup)||
@@ -1932,7 +1936,7 @@ try {
      }
 
      for(const el of controls){
-       el.value='';
+       el.value=initial(el);
      }
 
      if(hp)hp.value=hpDefault;

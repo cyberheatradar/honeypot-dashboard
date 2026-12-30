@@ -91,16 +91,13 @@
     );
    }
 
-   if(key==="day"&&
-      window.HP_PACKET_VIEW.coverage==="day"){
+   // Every published day stays selectable; its data is
+   // loaded when it is selected.
+   if(key==="day"){
     counts.clear();
 
-    const index=window.HP_KIND==="UDP"?2:1;
-
-    for(const item of window.HP_PACKET_SUMMARY.day_totals){
-      if(item[index]>0){
-        counts.set(item[0],item[index]);
-      }
+    for(const [day] of window.HP_PACKET_SUMMARY.day_totals){
+      counts.set(day,0);
     }
    }
 
@@ -126,6 +123,8 @@
      Number(a)-Number(b) :
     key==="country" ?
      countryName(a).localeCompare(countryName(b)) :
+     key==="day" ?
+     b.localeCompare(a) :
      a.localeCompare(b)
    );
 
@@ -138,7 +137,8 @@
 
    const all=document.createElement("option");
    all.value="";
-   all.textContent=
+   all.textContent=key==="day" ?
+    `All ${values.length} days` :
     `All (${fmt(total)})`;
    select.appendChild(all);
 
@@ -149,7 +149,7 @@
     const label=key==="country" ?
      countryName(value) : key==="port" ? value+(window.HP_KIND==="UDP"?"/udp":window.HP_KIND==="all"?" (TCP+UDP)":"/tcp") : value;
 
-    option.textContent=
+    option.textContent=key==="day" ? value :
      `${label} (${fmt(counts.get(value))})`;
 
     select.appendChild(option);

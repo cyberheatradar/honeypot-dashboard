@@ -4,7 +4,8 @@
   // HP_SEARCH_FILTERS_V1
   // Native selects remain the canonical filter state.
 
-  const ids=['day','country','port','asn'];
+  // The day stays a plain select: its data is loaded per day.
+  const ids=['country','port','asn'];
 
   const selects=Object.fromEntries(
     ids.map(k=>[
@@ -49,7 +50,6 @@
   const ui={};
 
   const placeholders={
-    day:'All / YYYY-MM-DD',
     country:'All / name or code',
     port:'All / exact port',
     asn:'All / AS number'
@@ -299,7 +299,6 @@
     input.spellcheck=false;
 
     input.maxLength=
-      key==='day'?10:
       key==='port'?9:
       key==='asn'?90:80;
 

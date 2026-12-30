@@ -58,20 +58,6 @@
   const inRange=day=>
     window.HP_PACKET_VIEW.detailDays?.has(day)??true;
 
-  // Startup totals cover every day. Once the details are
-  // limited to recent days, those totals no longer apply.
-  function limitTotals(){
-    if(!window.HP_PACKET_VIEW.detailDays)return;
-
-    window.HP_HONEYPOT_DAY_TOTALS=
-      window.HP_HONEYPOT_DAY_TOTALS.filter(r=>inRange(r.day));
-
-    for(const option of asn.options){
-      option.textContent=option.textContent
-        .replace(/ \([\d,]+\)$/,'');
-    }
-  }
-
   window.HP_GET_ACTIVE_SOURCE_DAY=(scope,day)=>{
     if(scope!==window.HP_HONEYPOT_SCOPE)
       return undefined;
@@ -106,7 +92,9 @@
 
       asn.append(new Option(
         label+(organization?' · '+organization:'')+
-        ' ('+fmt(count)+')',
+        // The count covers every day, not a selected one.
+        (window.HP_PACKET_VIEW.detailDays
+          ?'':' ('+fmt(count)+')'),
         key
       ));
     }
@@ -123,8 +111,6 @@
         {day,transport:'TCP_SYN',count:tcp},
         {day,transport:'UDP',count:udp}
       ]);
-
-    limitTotals();
 
     documents=[];
     window.HP_HONEYPOT_SCOPE='all';
@@ -234,27 +220,6 @@
     }
   }
 
-  window.HP_ACCEPT_DAY_DETAILS=function(detail){
-    requireRangeTransition();
-
-    if(detail.fullPeriod!==false||
-       detail.day!==day.value||
-       detail.sourceDocument.day!==detail.day||
-       !Array.isArray(detail.packetRows)||
-       !detail.packetRows.every(r=>r.day===detail.day)){
-      throw Error('DAY_DETAIL_COMMIT_INVALID');
-    }
-
-    original=detail.packetRows.filter(
-      row=>row.transport===window.HP_KIND
-    );
-
-    packets.rows=detail.packetRows;
-    documents=[detail.sourceDocument];
-
-    apply();
-  };
-
   window.HP_RESTORE_PACKET_SUMMARY=function(){
     requireRangeTransition();
 
@@ -263,18 +228,13 @@
 
     original=[];
     packets.rows=[];
-    documents=[];
 
-    apply();
+    return initialize();
   };
 
-  window.HP_ACCEPT_PACKET_DETAILS=function(data,extend=false){
+  window.HP_ACCEPT_PACKET_DETAILS=function(data){
     if(!data||!Array.isArray(data.rows)||
-       data.total!==packets.total||
-       !extend&&(window.HP_HONEYPOT_SCOPE!=='all'||
-       asn.value||ip.value.trim()||
-       window.HP_HTTP_GROUP_IP_SET||
-       window.HP_TABLE_UI.listedActive))
+       data.total!==packets.total)
       throw Error('DETAIL_TRANSITION_STATE_INVALID');
 
     const kind=window.HP_KIND;
@@ -286,15 +246,7 @@
     packets.rows=data.rows;
 
     // Reload the current scope and keep its filters.
-    if(extend)return initialize(window.HP_HONEYPOT_SCOPE);
-
-    limitTotals();
-
-    // Discard any previous partial Source coverage.
-    // Full Source documents will be requested on demand.
-    documents=[];
-
-    apply();
+    return initialize(window.HP_HONEYPOT_SCOPE);
   };
 
   function apply(){
