@@ -235,13 +235,16 @@ export function createObservationData(loader) {
     return { day, rows, packets };
   }
 
-  async function loadAll(kind) {
+  // Without "only", every published day is loaded.
+  async function loadAll(kind, only = null) {
     const { def, manifest, days } = await info(kind);
 
+    const wanted = only === null
+      ? Array.from(days.keys())
+      : Array.from(new Set(only));
+
     const documents = await Promise.all(
-      Array.from(days.keys(), day =>
-        loadDay(kind, day)
-      )
+      wanted.map(day => loadDay(kind, day))
     );
 
     const byDay = new Map(
@@ -253,6 +256,8 @@ export function createObservationData(loader) {
 
     for (const [day, length] of
          manifest.row_order_runs) {
+
+      if (!byDay.has(day)) continue;
 
       const doc = byDay.get(day);
       const start = offsets.get(day) || 0;
@@ -270,7 +275,9 @@ export function createObservationData(loader) {
     }
 
     ensure(
-      restored.length === manifest.row_count,
+      restored.length === wanted.reduce(
+        (n, day) => n + days.get(day).rows, 0
+      ),
       "RESTORED_ROW_COUNT_MISMATCH"
     );
 

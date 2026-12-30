@@ -40,6 +40,9 @@
   let summaryActive=true;
   let coverage="summary";
 
+  // Days behind the detailed rows; null means every day.
+  let detailDays=null;
+
   window.HP_PACKET_VIEW=Object.freeze({
     get summaryActive(){
       return summaryActive&&
@@ -48,6 +51,10 @@
 
     get coverage(){
       return coverage;
+    },
+
+    get detailDays(){
+      return detailDays;
     },
 
     activateDay(detail){
@@ -76,8 +83,10 @@
       window.HP_RESTORE_PACKET_SUMMARY();
     },
 
-    activateDetails(data){
-      if(coverage==="full")
+    activateDetails(data,days=null){
+      const extend=coverage==="full"&&detailDays&&!days;
+
+      if(coverage==="full"&&!extend)
         throw Error('DETAILS_ALREADY_ACTIVE');
 
       if(typeof window.HP_ACCEPT_PACKET_DETAILS!==
@@ -86,7 +95,9 @@
 
       summaryActive=false;
       coverage="full";
-      window.HP_ACCEPT_PACKET_DETAILS(data);
+      detailDays=days===null?null:new Set(days);
+
+      return window.HP_ACCEPT_PACKET_DETAILS(data,extend);
     },
     mode(){
       const value=modes.get(window.HP_KIND);

@@ -105,6 +105,12 @@
         available.add(sensor.id);
     }
 
+    // Sensors beyond the five placeholders above.
+    for(const id of [...available].sort()){
+      if(![...select.options].some(o=>o.value===id))
+        select.append(new Option(id,id));
+    }
+
     for(const option of select.options){
       if(option.value==='all')continue;
 

@@ -1,9 +1,9 @@
 import { createDayDetail } from "./hp-day-detail.mjs";
 import { installAutoDetailGate } from "./hp-range-auto-detail-gate-r1.mjs";
-const LEGACY_SCRIPTS = Object.freeze(["assets/hp-table-ui.js", "assets/poc-summary-allports-bootstrap.js", "assets/hp-range-packet-presentation.js", "assets/poc-dual-map.js", "assets/poc-dual-unified-globe.js", "assets/poc-range-filter-counts.js", "assets/poc-r2-hp-sensor-data.js", "assets/poc-range-source-facets.js", "assets/poc-shared-source-stats.js", "assets/search-filters.js", "assets/ranking-click.js", "assets/poc-legacy-hp-status-preview.js", "assets/poc-r2-hp-ip-ranking-v2.js", "assets/poc-dual-port-insights.js", "assets/poc-lazy-sigma-analyze-tabs.js"]);
+const LEGACY_SCRIPTS = Object.freeze(["assets/hp-table-ui.js", "assets/poc-summary-allports-bootstrap.js", "assets/hp-range-packet-presentation.js?v=94d37b58a41f", "assets/poc-dual-map.js", "assets/poc-dual-unified-globe.js", "assets/poc-range-filter-counts.js", "assets/poc-r2-hp-sensor-data.js", "assets/poc-range-source-facets.js?v=efc329c46497", "assets/poc-shared-source-stats.js?v=216c3d4f80cd", "assets/search-filters.js", "assets/ranking-click.js", "assets/poc-legacy-hp-status-preview.js?v=068fb78fcc99", "assets/poc-r2-hp-ip-ranking-v2.js", "assets/poc-dual-port-insights.js", "assets/poc-lazy-sigma-analyze-tabs.js"]);
 
 import { createDataLoader } from "./hp-data-loader.mjs";
-import { createObservationData } from "./hp-observation-data.mjs";
+import { createObservationData } from "./hp-observation-data.mjs?v=5b213310e34a";
 import { createSourceFetch } from "./hp-shared-source-fetch.mjs";
 import { createIntelFetch } from "./hp-lazy-intel-fetch.mjs";
 
@@ -252,6 +252,43 @@ async function run() {
   notice.append(detailStatus,detailButton);
   workspace.before(notice);
 
+  // Detailed rows grow with every day and sensor, so
+  // filters start with the latest days only.
+  const DETAIL_DAYS=30;
+  const allDays=packetSummary.day_totals.map(r=>r[0]).sort();
+
+  function detailRange(){
+    const recent=allDays.slice(-DETAIL_DAYS);
+    const selected=document.getElementById("f-day")?.value;
+
+    return recent.length===allDays.length||
+      (selected&&!recent.includes(selected))
+        ?null:recent;
+  }
+
+  function showDetailRange(days){
+    document.getElementById("hp-detail-range")?.remove();
+    if(!days)return;
+
+    const line=document.createElement("p");
+    const button=document.createElement("button");
+
+    line.id="hp-detail-range";
+    line.style.cssText="margin:0 0 12px;font-size:.85rem";
+    line.textContent=
+      "Map, IP / ASN / port / country rankings and filters: last "+
+      days.length+" days ("+days[0]+" to "+days.at(-1)+" UTC). ";
+
+    button.type="button";
+    button.textContent="Use all "+allDays.length+" days";
+    button.addEventListener(
+      "click",()=>{void loadDetails(null);},{once:true}
+    );
+
+    line.append(button);
+    workspace.before(line);
+  }
+
   let detailPhase="summary";
   let detailPromise=null;
   let detailRows=0;
@@ -273,6 +310,11 @@ async function run() {
     if(detailPromise)return detailPromise;
     if(detailPhase==="ready")return Promise.resolve();
 
+    return loadDetails(detailRange());
+  }
+
+  // Runs again with null to extend the range to every day.
+  function loadDetails(days){
     detailPhase="loading";
     workspace.inert=true;
     detailButton.disabled=true;
@@ -303,7 +345,9 @@ async function run() {
       };
 
       try{
-        const full=await observations.loadAll("packet-data");
+        const full=await observations.loadAll(
+          "packet-data",days
+        );
 
         ensure(
           Array.isArray(full.rows)&&
@@ -311,7 +355,14 @@ async function run() {
           "DETAIL_SCHEMA_INVALID"
         );
 
-        const expected=packetSummary.modes;
+        const expected={TCP_SYN:0,UDP:0};
+
+        for(const [day,tcp,udp] of packetSummary.day_totals){
+          if(days&&!days.includes(day))continue;
+
+          expected.TCP_SYN+=tcp;
+          expected.UDP+=udp;
+        }
 
         const totals={TCP_SYN:0,UDP:0};
         const lengths={TCP_SYN:0,UDP:0};
@@ -330,8 +381,9 @@ async function run() {
 
         for(const kind of ["TCP_SYN","UDP"]){
           ensure(
-            totals[kind]===expected[kind].packets&&
-            lengths[kind]===expected[kind].input_rows,
+            totals[kind]===expected[kind]&&
+            (days||lengths[kind]===
+              packetSummary.modes[kind].input_rows),
             "DETAIL_SUMMARY_MISMATCH"
           );
         }
@@ -351,7 +403,7 @@ async function run() {
 
         committed=true;
 
-        window.HP_PACKET_VIEW.activateDetails(full);
+        await window.HP_PACKET_VIEW.activateDetails(full,days);
 
         // Allow synchronous renderers and scheduled
         // microtasks to finish before unlocking controls.
@@ -373,6 +425,7 @@ async function run() {
         workspace.inert=false;
 
         setDetailNotice("");
+        showDetailRange(days);
 
         detailButton.hidden=true;
 

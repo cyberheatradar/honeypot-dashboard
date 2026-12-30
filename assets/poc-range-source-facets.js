@@ -55,6 +55,23 @@
 
   let documents=[];
 
+  const inRange=day=>
+    window.HP_PACKET_VIEW.detailDays?.has(day)??true;
+
+  // Startup totals cover every day. Once the details are
+  // limited to recent days, those totals no longer apply.
+  function limitTotals(){
+    if(!window.HP_PACKET_VIEW.detailDays)return;
+
+    window.HP_HONEYPOT_DAY_TOTALS=
+      window.HP_HONEYPOT_DAY_TOTALS.filter(r=>inRange(r.day));
+
+    for(const option of asn.options){
+      option.textContent=option.textContent
+        .replace(/ \([\d,]+\)$/,'');
+    }
+  }
+
   window.HP_GET_ACTIVE_SOURCE_DAY=(scope,day)=>{
     if(scope!==window.HP_HONEYPOT_SCOPE)
       return undefined;
@@ -107,6 +124,8 @@
         {day,transport:'UDP',count:udp}
       ]);
 
+    limitTotals();
+
     documents=[];
     window.HP_HONEYPOT_SCOPE='all';
 
@@ -149,7 +168,7 @@
 
     allDetailsPromise=(async()=>{
       try{
-        const {manifest,nextDocuments}=
+        const {nextDocuments}=
           await readDocuments('all');
 
         let total=0;
@@ -168,8 +187,8 @@
           }
         }
 
-        if(total!==manifest.total_packets||
-           total!==packets.total)
+        // Both datasets must agree over the same days.
+        if(total!==packets.rows.reduce((n,r)=>n+r.count,0))
           throw Error('SOURCE_DETAIL_TOTAL_MISMATCH');
 
         if(window.HP_HONEYPOT_SCOPE==='all'){
@@ -249,13 +268,13 @@
     apply();
   };
 
-  window.HP_ACCEPT_PACKET_DETAILS=function(data){
+  window.HP_ACCEPT_PACKET_DETAILS=function(data,extend=false){
     if(!data||!Array.isArray(data.rows)||
        data.total!==packets.total||
-       window.HP_HONEYPOT_SCOPE!=='all'||
+       !extend&&(window.HP_HONEYPOT_SCOPE!=='all'||
        asn.value||ip.value.trim()||
        window.HP_HTTP_GROUP_IP_SET||
-       window.HP_TABLE_UI.listedActive)
+       window.HP_TABLE_UI.listedActive))
       throw Error('DETAIL_TRANSITION_STATE_INVALID');
 
     const kind=window.HP_KIND;
@@ -265,6 +284,11 @@
     );
 
     packets.rows=data.rows;
+
+    // Reload the current scope and keep its filters.
+    if(extend)return initialize(window.HP_HONEYPOT_SCOPE);
+
+    limitTotals();
 
     // Discard any previous partial Source coverage.
     // Full Source documents will be requested on demand.
@@ -368,9 +392,11 @@
        !manifest.days.length)
       throw Error('SOURCE_MANIFEST_SCHEMA');
 
-    for(let i=0;i<manifest.days.length;i+=4){
+    const days=manifest.days.filter(inRange);
+
+    for(let i=0;i<days.length;i+=4){
       const part=await Promise.all(
-        manifest.days.slice(i,i+4).map(async d=>{
+        days.slice(i,i+4).map(async d=>{
           if(!/^\d{4}-\d{2}-\d{2}$/.test(d))
             throw Error('SOURCE_DAY_NAME');
           const r=await window.HPDataRuntime.sourceFetch(
@@ -427,12 +453,10 @@
       }
     }
 
-    const expected=scope==='all'
-      ? packets.rows.reduce(
-          (sum,r)=>sum+Number(r.count),0)
-      : manifest.total_packets;
-
-    if(total!==expected||total!==manifest.total_packets)
+    // Every day file is hash-checked by the loader. The
+    // sensor total is only comparable when all days are used.
+    if(nextDocuments.length===manifest.days.length&&
+       total!==manifest.total_packets)
       throw Error('SOURCE_TOTAL_MISMATCH');
 
     const bestOrg=new Map();
