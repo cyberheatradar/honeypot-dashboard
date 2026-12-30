@@ -221,7 +221,7 @@
     const ticket=++seq;
     const scope=window.HP_HONEYPOT_SCOPE||'all';
     status.textContent='Loading source statistics...';
-    const fDay=day.value,fCountry=country.value,fPort=port.value;
+    const fCountry=country.value,fPort=port.value;
     const fAsn=window.HP_SOURCE_ASN||'';
     const fIp=window.HP_SOURCE_IP||'';
     const group=window.HP_HTTP_GROUP_IP_SET;
@@ -229,7 +229,7 @@
     const matchIps=new Set(),matchAsns=new Set();
     const kind=window.HP_KIND||'TCP_SYN';
     try{
-      if(scope==='all'&&!fDay&&!focused&&
+      if(scope==='all'&&!window.HP_PACKET_VIEW.detailDays&&!focused&&
          !window.HP_TABLE_UI.listedActive){
 
         const mode=
@@ -267,7 +267,7 @@
       }
 
       const manifest=await manifestFor(scope);
-      const days=fDay?manifest.days.filter(d=>d===fDay):manifest.days;
+      const days=manifest.days.filter(window.HP_PACKET_VIEW.inRange);
       const ipCounts=new Map(),asnCounts=new Map(),orgCounts=new Map();
       let total=0;
       for(let i=0;i<days.length;i+=6){

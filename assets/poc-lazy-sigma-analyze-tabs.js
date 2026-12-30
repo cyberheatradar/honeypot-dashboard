@@ -345,7 +345,6 @@ try {
    if(httpGroup){
      next=new Set();
 
-     const day=document.getElementById('f-day')?.value||'';
      const country=document.getElementById('f-country')?.value||'';
      const port=document.getElementById('f-port')?.value||'';
 
@@ -362,7 +361,7 @@ try {
        if(label!==httpGroup.label)continue;
        if(httpGroup.mode==='agentic'&&
           !agentProtocol(proto))continue;
-       if(day&&d!==day)continue;
+       if(!window.HP_PACKET_VIEW.inRange(d))continue;
        if(country&&cc!==country)continue;
        if(port&&dport!==Number(port))continue;
        if(asn&&asnId!==asn)continue;
@@ -553,7 +552,6 @@ try {
      return;
    }
 
-   const day=document.getElementById('f-day')?.value||'';
    const country=document.getElementById('f-country')?.value||'';
    const port=document.getElementById('f-port')?.value||'';
    const asn=String(window.HP_SOURCE_ASN||
@@ -564,7 +562,7 @@ try {
    const udp=window.HP_KIND==='UDP';
 
    const covered=!udp&&
-     (!day||sigmaInfo.coverage_days.includes(day));
+     sigmaInfo.coverage_days.some(window.HP_PACKET_VIEW.inRange);
 
    syncHttpGroup();
 
@@ -575,7 +573,7 @@ try {
      for(const row of sigmaInfo.rows){
        const [d,src,cc,asnId,dport,hpId,label,n,,last]=row;
 
-       if(day&&d!==day)continue;
+       if(!window.HP_PACKET_VIEW.inRange(d))continue;
        if(hp!=='all'&&hpId!==hp)continue;
        if(!window.HP_TABLE_UI.allows(src))continue;
 
@@ -991,7 +989,6 @@ try {
      )
    );
 
-   const day=document.getElementById('f-day')?.value||'';
    const country=document.getElementById('f-country')?.value||'';
    const port=document.getElementById('f-port')?.value||'';
    const asn=window.HP_SOURCE_ASN||
@@ -1022,7 +1019,7 @@ try {
 
        if(agentMode&&!agentProtocol(proto))continue;
 
-       if(day&&d!==day)continue;
+       if(!window.HP_PACKET_VIEW.inRange(d))continue;
        if(!window.HP_TABLE_UI.allows(src))continue;
        if(honeypot!=='all'&&hp!==honeypot)continue;
 
@@ -1187,9 +1184,9 @@ try {
          ))+' rule matches'+
          ' · Counts may overlap; not confirmed exploitation';
 
-     if(day&&!days.includes(day)){
+     if(!days.some(window.HP_PACKET_VIEW.inRange)){
        attackStatus.textContent+=
-         ' · Selected day not analyzed in this PoC';
+         ' \u00b7 Selected days not analyzed in this PoC';
      }
 
      const license=document.createElement('a');
@@ -1329,7 +1326,8 @@ try {
 
  function scanState(){
    return {
-     day:document.getElementById('f-day')?.value||'',
+     // Selected days; null means every day.
+     days:window.HP_PACKET_VIEW.detailDays,
      country:document.getElementById('f-country')?.value||'',
      port:document.getElementById('f-port')?.value||'',
      asn:window.HP_SOURCE_ASN||
@@ -1480,7 +1478,7 @@ try {
    let total=0;
 
    for(const doc of scanDocs){
-     if(q.day&&q.day!==doc.day&&scanMode!=='spikes')continue;
+     if(q.days&&!q.days.has(doc.day)&&scanMode!=='spikes')continue;
 
      for(const [p,dport,index,n] of doc.rows){
        if(p!==(q.protocol==='UDP'?1:0))continue;
@@ -1543,7 +1541,7 @@ try {
 
    const baseline={
      ...q,country:'',port:'',asn:'',ip:'',
-     day:scanMode==='behavior'?q.day:''
+     days:scanMode==='behavior'?q.days:null
    };
 
    const {byIp,byDay,byDayPort,total}=collect(baseline,null);
@@ -1552,7 +1550,7 @@ try {
    const focused=Boolean(
      q.country||q.port||q.asn||q.ip||
      window.HP_HTTP_GROUP_IP_SET||
-     (scanMode!=='behavior'&&q.day)
+     (scanMode!=='behavior'&&q.days)
    );
 
    const keys=new Set();
@@ -1563,7 +1561,7 @@ try {
      for(const key of match.byDay.keys())keys.add(key);
    }else{
      for(const key of match.byDayPort.keys()){
-       if(!q.day||key.startsWith(q.day+'|'))keys.add(key);
+       if(!q.days||q.days.has(key.split('|')[0]))keys.add(key);
      }
    }
 
@@ -1598,7 +1596,9 @@ try {
      ]);
 
      scanStatus.textContent=
-       'Source IP scanning breadth \u00b7 '+(q.day||coverage)+
+       'Source IP scanning breadth \u00b7 '+(q.days?[...new Set([
+         [...q.days][0],[...q.days].at(-1)
+       ])].join(' \u2013 '):coverage)+
        ' · '+scanFmt(byIp.size)+' IPs'+
        ' · '+scanFmt(total)+' packets'+note+
        ' · Sweep labels describe port breadth, not malicious intent';

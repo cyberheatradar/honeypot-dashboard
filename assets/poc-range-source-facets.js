@@ -55,9 +55,6 @@
 
   let documents=[];
 
-  const inRange=day=>
-    window.HP_PACKET_VIEW.detailDays?.has(day)??true;
-
   window.HP_GET_ACTIVE_SOURCE_DAY=(scope,day)=>{
     if(scope!==window.HP_HONEYPOT_SCOPE)
       return undefined;
@@ -344,7 +341,9 @@
        !manifest.days.length)
       throw Error('SOURCE_MANIFEST_SCHEMA');
 
-    const days=manifest.days.filter(inRange);
+    const days=manifest.days.filter(
+      window.HP_PACKET_VIEW.inRange
+    );
 
     for(let i=0;i<days.length;i+=4){
       const part=await Promise.all(

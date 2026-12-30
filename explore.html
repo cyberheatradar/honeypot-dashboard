@@ -511,6 +511,24 @@ tr > td:not(:first-child) {
   padding:7px 5px;
   font-size:12px;
 }
+#hp-day-apply {
+  width:100%;
+  min-height:32px;
+  padding:7px 5px;
+  border:1px solid #3fb6a0;
+  border-radius:7px;
+  background:#1c6f68;
+  color:#fff;
+  font:inherit;
+  font-size:.72rem;
+  cursor:pointer;
+}
+#hp-day-apply:disabled {
+  border-color:#54758e;
+  background:#20384d;
+  opacity:.42;
+  cursor:default;
+}
 .map-layout-page .map-view-head > .filters label[hidden],
 .map-layout-page .map-view-head > .filters .hp-http-only {
   display:none!important;
@@ -593,7 +611,8 @@ body[data-hp-poc-loading] > :not(#hp-poc-status) {
 </section>
 <section class="panel map-panel map-center-panel">
 <div class="map-view-head">
-<div class="filters"><label>Day (UTC)<select id="f-day"><option value="">All</option></select></label><label>Traffic category<select id="hp-kind"><option value="TCP_SYN">TCP SYN</option><option value="UDP">UDP</option></select></label><label>Country<select id="f-country"><option value="">All</option></select></label><label>Destination port<select id="f-port"><option value="">All</option></select></label><label hidden>Transport<select id="f-transport"><option value="">All</option></select></label><label class="hp-http-only">HTTP method<select id="f-method"><option value="">All</option></select></label><label class="hp-http-only">Signal<select id="f-signal"><option value="">All</option></select></label></div>
+<div class="filters"><label>Day (UTC) From<select id="hp-day-from"></select></label><label>Day (UTC) To<select id="hp-day-to"></select></label><div class="hp-clear-filters-wrap"><button type="button" id="hp-day-apply" disabled>Apply dates</button></div>
+<label hidden>Day (UTC)<select id="f-day"><option value="">All</option></select></label><label>Traffic category<select id="hp-kind"><option value="TCP_SYN">TCP SYN</option><option value="UDP">UDP</option></select></label><label>Country<select id="f-country"><option value="">All</option></select></label><label>Destination port<select id="f-port"><option value="">All</option></select></label><label hidden>Transport<select id="f-transport"><option value="">All</option></select></label><label class="hp-http-only">HTTP method<select id="f-method"><option value="">All</option></select></label><label class="hp-http-only">Signal<select id="f-signal"><option value="">All</option></select></label></div>
 <div class="map-view-switch" role="group"
  aria-label="Map display mode">
 <button type="button" id="map-view-2d"
@@ -673,5 +692,5 @@ Drag to rotate · Ctrl + drag ↑↓ / Ctrl + wheel to zoom
 
 
 
-<script type="module" src="assets/hp-dashboard-startup.mjs?v=432d5b81ffc2"></script>
+<script type="module" src="assets/hp-dashboard-startup.mjs?v=801b4e53c02a"></script>
 </body></html>

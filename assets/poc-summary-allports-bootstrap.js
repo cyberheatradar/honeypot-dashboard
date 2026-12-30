@@ -107,7 +107,7 @@
   const fmt = n => n.toLocaleString("en-US");
 
   function updateCards() {
-    const selectedDay = daySelect.value;
+    const view = window.HP_PACKET_VIEW;
 
     let tcp = 0;
     let udp = 0;
@@ -115,20 +115,15 @@
     const scopedRows=
       window.HP_HONEYPOT_DAY_TOTALS||data.rows;
 
-    if(selectedDay&&
-       !scopedRows.some(r=>r.day===selectedDay)){
+    if(view.detailDays&&
+       !scopedRows.some(r=>view.inRange(r.day))){
       tcpCard.textContent='—';
       udpCard.textContent='—';
       return;
     }
 
     for (const row of scopedRows) {
-      if (
-        selectedDay &&
-        row.day !== selectedDay
-      ) {
-        continue;
-      }
+      if (!view.inRange(row.day)) continue;
 
       const count = Number(row.count);
 

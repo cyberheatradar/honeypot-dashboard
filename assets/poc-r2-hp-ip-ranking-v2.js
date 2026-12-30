@@ -85,7 +85,7 @@
   const agentIndex=new Map();
   let agentSnapshot='';
 
-  function agentLabels(ip,day){
+  function agentLabels(ip){
     const country=
       document.getElementById('f-country')?.value||'';
 
@@ -101,7 +101,7 @@
     for(const row of agentIndex.get(ip)||[]){
       const [d,,cc,asn,dport,sensor,label,n,proto]=row;
 
-      if(day&&d!==day)continue;
+      if(!window.HP_PACKET_VIEW.inRange(d))continue;
       if(hp!=='all'&&sensor!==hp)continue;
 
       if(proto!==kind&&
@@ -119,7 +119,7 @@
   const httpIndex=new Map();
   const httpDays=new Set();
 
-  function httpMatches(ip,day,key){
+  function httpMatches(ip,key){
     if(!httpReady||window.HP_KIND==='UDP')return [];
 
     const country=
@@ -140,7 +140,7 @@
     for(const row of httpIndex.get(ip)?.[key]||[]){
       const [d,,cc,asnId,dport,sensor,label,n]=row;
 
-      if(day&&d!==day)continue;
+      if(!window.HP_PACKET_VIEW.inRange(d))continue;
       if(hp!=='all'&&sensor!==hp)continue;
 
       counts.set(label,(counts.get(label)||0)+n);
@@ -151,7 +151,7 @@
     );
   }
 
-  function httpEmpty(day){
+  function httpEmpty(){
     if(window.HP_KIND==='UDP'){
       return 'HTTP analysis not applicable to UDP';
     }
@@ -160,7 +160,7 @@
       return 'HTTP indicator data unavailable or loading';
     }
 
-    if(day&&!httpDays.has(day)){
+    if(![...httpDays].some(window.HP_PACKET_VIEW.inRange)){
       return 'Outside published HTTP indicator coverage';
     }
 
@@ -168,16 +168,14 @@
   }
 
   window.HP_RANK_SORT_VALUES=ip=>{
-    const day=document.getElementById('f-day')?.value||'';
-
     const sources=intel.ips[ip]?.r||[];
 
-    const attacks=httpMatches(ip,day,'a')
+    const attacks=httpMatches(ip,'a')
       .map(x=>x[0]).join(', ');
 
     const tools=[...new Set([
-      ...httpMatches(ip,day,'t').map(x=>x[0]),
-      ...agentLabels(ip,day)
+      ...httpMatches(ip,'t').map(x=>x[0]),
+      ...agentLabels(ip)
     ])].join(', ');
 
     return [
@@ -204,7 +202,6 @@
 
 
       const ip = tr.cells[0].textContent.trim();
-      const day = document.getElementById('f-day')?.value || '';
       const global = intel.ips[ip] || {};
       // HTTP classifications are read from the
       // same dataset used by Attack & Tools.
@@ -242,10 +239,10 @@
           tr.append(td);
         }
 
-        const matches=httpMatches(ip,day,key);
+        const matches=httpMatches(ip,key);
 
         const additional = idx===4
-          ? agentLabels(ip,day) : [];
+          ? agentLabels(ip) : [];
 
         const labels = [
           ...new Set([
@@ -269,7 +266,7 @@
                 ' · Not confirmed tool attribution'
               )
             ].join('; ')
-          : httpEmpty(day)+(idx===4
+          : httpEmpty()+(idx===4
             ?'; no displayed agent/tool match'
             :'');
 

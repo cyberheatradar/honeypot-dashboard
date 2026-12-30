@@ -1,5 +1,5 @@
 import { installAutoDetailGate } from "./hp-range-auto-detail-gate-r1.mjs";
-const LEGACY_SCRIPTS = Object.freeze(["assets/hp-table-ui.js", "assets/poc-summary-allports-bootstrap.js", "assets/hp-range-packet-presentation.js?v=93e13d3f73e0", "assets/poc-dual-map.js", "assets/poc-dual-unified-globe.js", "assets/poc-range-filter-counts.js?v=f5a7fca4b834", "assets/poc-r2-hp-sensor-data.js", "assets/poc-range-source-facets.js?v=28db807a0537", "assets/poc-shared-source-stats.js", "assets/search-filters.js?v=ec2b6acfd18a", "assets/ranking-click.js", "assets/poc-legacy-hp-status-preview.js?v=f1677860edf9", "assets/poc-r2-hp-ip-ranking-v2.js", "assets/poc-dual-port-insights.js", "assets/poc-lazy-sigma-analyze-tabs.js?v=bfaef8d976e6"]);
+const LEGACY_SCRIPTS = Object.freeze(["assets/hp-table-ui.js", "assets/poc-summary-allports-bootstrap.js?v=f362a713798a", "assets/hp-range-packet-presentation.js?v=94a02ac32c2c", "assets/poc-dual-map.js", "assets/poc-dual-unified-globe.js", "assets/poc-range-filter-counts.js?v=f5a7fca4b834", "assets/poc-r2-hp-sensor-data.js", "assets/poc-range-source-facets.js?v=a7657feebfcb", "assets/poc-shared-source-stats.js?v=bab2b81db0b7", "assets/search-filters.js?v=ec2b6acfd18a", "assets/ranking-click.js", "assets/poc-legacy-hp-status-preview.js?v=f1677860edf9", "assets/poc-r2-hp-ip-ranking-v2.js?v=1bded8f5f02e", "assets/poc-dual-port-insights.js", "assets/poc-lazy-sigma-analyze-tabs.js?v=f89f02986b0b"]);
 
 import { createDataLoader } from "./hp-data-loader.mjs";
 import { createObservationData } from "./hp-observation-data.mjs?v=5b213310e34a";
@@ -257,19 +257,63 @@ async function run() {
   notice.append(detailStatus,detailButton);
   workspace.before(notice);
 
-  // The selected day decides which details are loaded:
-  // that day only, or every day when "All" is selected.
+  // The applied From/To range decides which days are loaded.
+  // #f-day stays hidden: it carries the change event, and its
+  // value when the range is a single day.
   const allDays=packetSummary.day_totals.map(r=>r[0]).sort();
-  const daySelect=document.getElementById("f-day");
-
-  ensure(
-    daySelect?.tagName==="SELECT"&&allDays.length>0,
-    "DAY_SELECT_MISSING"
-  );
 
   window.HP_DEFAULT_DAY=allDays.at(-1);
 
-  let loadedDay="";
+  const daySelect=document.getElementById("f-day");
+  const fromSelect=document.getElementById("hp-day-from");
+  const toSelect=document.getElementById("hp-day-to");
+  const applyDays=document.getElementById("hp-day-apply");
+
+  ensure(
+    daySelect&&fromSelect&&toSelect&&applyDays&&
+    allDays.length>0,
+    "DAY_SELECT_MISSING"
+  );
+
+  const everyDay=[allDays[0],allDays.at(-1)];
+
+  for(const select of [fromSelect,toSelect]){
+    for(const day of [...allDays].reverse()){
+      select.append(new Option(
+        day+(day===allDays[0]?" (first day)":""),day
+      ));
+    }
+  }
+
+  // ISO dates compare correctly as text.
+  const daysIn=([from,to])=>
+    allDays.filter(day=>from<=day&&day<=to);
+
+  const sameRange=(a,b)=>a[0]===b[0]&&a[1]===b[1];
+
+  const chosenRange=()=>[fromSelect.value,toSelect.value];
+
+  function refreshApply(){
+    const range=chosenRange();
+    const days=daysIn(range).length;
+
+    applyDays.disabled=sameRange(range,loadedRange);
+    applyDays.textContent=applyDays.disabled
+      ?"Apply dates"
+      :"Apply "+days+(days===1?" day":" days");
+  }
+
+  function setLoadedRange(range){
+    loadedRange=range;
+
+    daySelect.value=range[0]===range[1]?range[0]:"";
+    [fromSelect.value,toSelect.value]=range;
+
+    refreshApply();
+  }
+
+  let loadedRange=everyDay;
+  let rangeBeforeDay=null;
   let dayReplay=false;
 
   let detailPhase="summary";
@@ -281,7 +325,8 @@ async function run() {
   window.HP_DETAIL_STATE=Object.freeze({
     status:()=>({
       phase:detailPhase,
-      day:loadedDay,
+      from:loadedRange[0],
+      to:loadedRange[1],
       rows:detailRows,
       requests:detailRequests,
       durationMs:detailMs,
@@ -293,19 +338,20 @@ async function run() {
   function activateDetails(){
     if(detailPhase==="ready")return Promise.resolve();
 
-    return detailPhase==="loading"?detailPromise:loadDetails("");
+    return detailPhase==="loading"?detailPromise:loadDetails(everyDay);
   }
 
   // Active filters and the sensor are kept.
-  function loadDetails(day){
-    const days=day?[day]:null;
+  function loadDetails(range){
+    const days=sameRange(range,everyDay)
+      ?null:daysIn(range);
 
     detailPhase="loading";
     workspace.inert=true;
     workspace.style.opacity=".4";
     detailButton.disabled=true;
 
-    setDetailNotice("Loading "+(day||"all days")+"... ");
+    setDetailNotice("Loading "+[...new Set(range)].join(" to ")+"... ");
 
     const before=calls.length;
     const startedAt=performance.now();
@@ -387,10 +433,7 @@ async function run() {
 
         committed=true;
 
-        loadedDay=day;
-        daySelect.value=day;
-
-        ensure(daySelect.value===day,"DAY_OPTION_MISSING");
+        setLoadedRange(range);
 
         await window.HP_PACKET_VIEW.activateDetails(full,days);
         replayDayChange();
@@ -513,7 +556,7 @@ async function run() {
   for (const url of LEGACY_SCRIPTS) {
     await loadScript(url);
 
-    if(url === "assets/poc-summary-allports-bootstrap.js"){
+    if(url === "assets/poc-summary-allports-bootstrap.js?v=f362a713798a"){
       ensure(
         mapTarget.textContent.length > 0,
         "PACKET_MAP_BOOTSTRAP_FAILED"
@@ -654,15 +697,15 @@ async function run() {
     }
   }
 
-  async function changeDay(day){
-    if(day===loadedDay){
+  async function changeRange(range){
+    if(sameRange(range,loadedRange)){
+      setLoadedRange(range);
       replayDayChange();
-    }else if(day||!noOtherFilters()){
-      await loadDetails(day);
+    }else if(!sameRange(range,everyDay)||!noOtherFilters()){
+      await loadDetails(range);
     }else{
       // Unfiltered totals of all days need no details.
-      loadedDay="";
-      daySelect.value="";
+      setLoadedRange(range);
       detailPhase="summary";
 
       await window.HP_PACKET_VIEW.restoreSummary();
@@ -671,40 +714,81 @@ async function run() {
 
     const url=new URL(location.href);
 
-    if(loadedDay===window.HP_DEFAULT_DAY)
-      url.searchParams.delete("day");
-    else
-      url.searchParams.set("day",loadedDay||"all");
+    for(const [key,value] of [
+      ["from",loadedRange[0]],["to",loadedRange[1]]
+    ]){
+      if(loadedRange[0]===window.HP_DEFAULT_DAY)
+        url.searchParams.delete(key);
+      else
+        url.searchParams.set(key,value);
+    }
 
     history.replaceState(history.state,"",url);
   }
 
-  window.addEventListener("change",event=>{
-    if(event.target!==daySelect||dayReplay)return;
+  const idle=()=>["summary","ready"].includes(detailPhase);
 
-    // Every day is loaded: the day is an ordinary filter.
-    if(detailPhase==="ready"&&
-       !window.HP_PACKET_VIEW.detailDays)return;
+  window.addEventListener("change",event=>{
+    const target=event.target;
+
+    if(target===fromSelect||target===toSelect){
+      event.stopImmediatePropagation();
+
+      // Nothing is loaded until the range is applied.
+      if(fromSelect.value>toSelect.value){
+        (target===fromSelect?toSelect:fromSelect)
+          .value=target.value;
+      }
+
+      refreshApply();
+      return;
+    }
+
+    if(target!==daySelect||dayReplay)return;
 
     event.stopImmediatePropagation();
 
-    const requested=daySelect.value;
+    // One day was chosen in a table, or filters were cleared.
+    const day=daySelect.value;
+    const range=day?[day,day]:rangeBeforeDay||everyDay;
 
     // Keep the old selection until its data is replaced.
-    daySelect.value=loadedDay;
+    daySelect.value=loadedRange[0]===loadedRange[1]
+      ?loadedRange[0]:"";
 
-    if(["summary","ready"].includes(detailPhase))
-      void changeDay(requested);
+    if(!idle())return;
+
+    // Clicking the same day again returns to the earlier range.
+    rangeBeforeDay=day&&day!==window.HP_DEFAULT_DAY
+      ?rangeBeforeDay||loadedRange:null;
+
+    void changeRange(range);
   },true);
 
-  const requestedDay=
-    new URLSearchParams(location.search).get("day");
+  window.addEventListener("click",event=>{
+    if(event.target!==applyDays)return;
 
-  if(requestedDay!=="all"){
-    await loadDetails(
-      allDays.includes(requestedDay)
-        ?requestedDay:window.HP_DEFAULT_DAY
-    );
+    event.stopImmediatePropagation();
+
+    if(!idle())return;
+
+    rangeBeforeDay=null;
+    void changeRange(chosenRange());
+  },true);
+
+  setLoadedRange(everyDay);
+
+  const query=new URLSearchParams(location.search);
+  const requested=[query.get("from"),query.get("to")];
+
+  const initialRange=
+    requested.every(day=>allDays.includes(day))&&
+    requested[0]<=requested[1]
+      ?requested
+      :[window.HP_DEFAULT_DAY,window.HP_DEFAULT_DAY];
+
+  if(!sameRange(initialRange,everyDay)){
+    await loadDetails(initialRange);
   }
 
   document.getElementById(

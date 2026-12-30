@@ -57,6 +57,10 @@
       return detailDays;
     },
 
+    inRange(day){
+      return detailDays?.has(day)??true;
+    },
+
     restoreSummary(){
       if(coverage!=="full"||
          typeof window.HP_RESTORE_PACKET_SUMMARY!=="function"){
