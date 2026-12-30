@@ -556,6 +556,10 @@
 
   if(loading)return loading;
 
+  const progress=window.HP_PROGRESS.start(
+   "globe","Loading 3D globe",[["globe",3]]
+  );
+
   loading=(async()=>{
    if(!window.WebGLRenderingContext){
     throw Error("WEBGL_UNAVAILABLE");
@@ -564,7 +568,9 @@
    status.textContent=
     "Loading 3D globe...";
 
+   progress.set("globe",0);
    await loadGlobeLibrary();
+   progress.set("globe",1);
 
    const response=await window.HPDataRuntime.sourceFetch(
     "data/globe-world.json",
@@ -576,6 +582,8 @@
    }
 
    const polygons=await response.json();
+
+   await progress.set("globe",2);
 
    if(
     !Array.isArray(polygons) ||
@@ -689,6 +697,8 @@
    );
 
    loading=null;
+  }finally{
+   progress.end();
   }
  }
 

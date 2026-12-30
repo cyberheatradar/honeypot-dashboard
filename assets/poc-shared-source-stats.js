@@ -217,8 +217,25 @@
     }
   });
 
-  async function render(){
+  let latest=Promise.resolve();
+
+  function render(){
+    return latest=update();
+  }
+
+  // Resolves when the rankings match the current filters.
+  window.HP_RANKING_READY=async()=>{
+    let seen;
+
+    do{
+      seen=latest;
+      await seen;
+    }while(seen!==latest);
+  };
+
+  async function update(){
     const ticket=++seq;
+    let own=null;
     const scope=window.HP_HONEYPOT_SCOPE||'all';
     status.textContent='Loading source statistics...';
     const fCountry=country.value,fPort=port.value;
@@ -270,19 +287,42 @@
       const days=manifest.days.filter(window.HP_PACKET_VIEW.inRange);
       const ipCounts=new Map(),asnCounts=new Map(),orgCounts=new Map();
       let total=0;
+
+      const outer=window.HP_PROGRESS.get('load')||
+        window.HP_PROGRESS.get('filter');
+
+      if(!outer){
+        own=window.HP_PROGRESS.start(
+          'rank','Updating rankings',[['rank',days.length]]
+        );
+      }
+
+      const report=done=>Promise.all(['rank','rankload'].map(
+        stage=>(outer||own).set(stage,done)
+      ));
+
       for(let i=0;i<days.length;i+=6){
         const pages=await Promise.all(days.slice(i,i+6).map(d=>load(scope,d)));
         if(ticket!==seq)return;
-        for(const data of pages){
-          for(const row of data.rows){
-            const [p,pNum,src,n]=row;
-            if(kind!=='all' && p!==(kind==='UDP'?1:0))continue;
+        for(const [n,data] of pages.entries()){
+          await report(i+n);
+          if(ticket!==seq)return;
+          // Add up each source first; then name it once.
+          const packets=new Map(),onPort=new Set();
+
+          for(const [p,pNum,src,n] of data.rows){
+            if(p!==(kind==='UDP'?1:0))continue;
+            packets.set(src,(packets.get(src)||0)+n);
+            if(!fPort||pNum===Number(fPort))onPort.add(src);
+          }
+
+          for(const [src,n] of packets){
             const [ip,asn,org,cc]=data.sources[src];
             if(!window.HP_TABLE_UI.allows(ip))continue;
 
             const keyAsn=asn===null?'?':String(asn);
 
-            if((!fPort||pNum===Number(fPort))&&
+            if(onPort.has(src)&&
                (!fCountry||(cc||'UNKNOWN')===fCountry)&&
                (!fAsn||keyAsn===fAsn)&&
                (!fIp||ip===fIp)&&
@@ -300,6 +340,7 @@
           }
         }
       }
+      await report(days.length);
       if(ticket!==seq)return;
       const ipsRank=[...ipCounts].map(([ip,count])=>({ip,count,matched:focused?matchIps.has(ip):null}))
         .sort((a,b)=>b.count-a.count||a.ip.localeCompare(b.ip));
@@ -318,6 +359,8 @@
       if(ticket!==seq)return;
       status.textContent='Source statistics unavailable (not zero observations)';
       asns.replaceChildren();ips.replaceChildren();console.error('SOURCE_STATS',e);
+    }finally{
+      own?.end();
     }
   }
   for(const el of [day,country,port])el.addEventListener('change',render);

@@ -208,7 +208,7 @@ try {
    cards[key].setAttribute('role','tabpanel');
    cards[key].setAttribute('aria-labelledby',b.id);
 
-   b.onclick=()=>{select(key);if(key==='scan')initScan();};
+   b.onclick=()=>{select(key);if(key==='scan'){initScan();if(scanStale)scanRender();}};
 
    b.onkeydown=e=>{
      if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))
@@ -283,6 +283,12 @@ try {
    sigmaPhase='loading';
    sigmaAttempts++;
 
+   const progress=window.HP_PROGRESS.start(
+     'sigma','Loading Sigma Indicators',[['sigma',2]]
+   );
+
+   progress.set('sigma',0);
+
    try{
      const response=await window.HPDataRuntime.intelFetch(
        'data/analyze/sigma-poc.json',
@@ -293,6 +299,8 @@ try {
        throw Error('SIGMA_HTTP_'+response.status);
 
      const sigma=await response.json();
+
+     await progress.set('sigma',1);
 
      if(
        !sigma||
@@ -322,6 +330,8 @@ try {
      }
 
      console.error('HP_SIGMA_LAZY',error);
+   }finally{
+     progress.end();
    }
  }
 
@@ -1316,7 +1326,7 @@ try {
  const scanHead=scan.querySelector('#hp-scan-head');
  const scanRows=scan.querySelector('#hp-scan-rows');
  const scanButtons=[...scan.querySelectorAll('[data-scan-mode]')];
- const scanFmt=n=>Number(n).toLocaleString('en-US');
+ const scanFmt=n=>n<1000?String(n):n.toLocaleString('en-US');
 
  const scanDayMinusOne=day=>{
    const d=new Date(day+'T00:00:00Z');
@@ -1390,7 +1400,7 @@ try {
 
    window.HP_TABLE_UI.bind(
      id,scanHead.closest('table'),
-     scanRender,defaultColumn,-1
+     ()=>scanRender(),defaultColumn,-1
    );
 
    const makeRow=cells=>{
@@ -1460,117 +1470,168 @@ try {
    if(scanDocs)scanRender();
  });
 
- function scanRender(){
+ let scanTicket=0;
+ let scanStale=false;
+
+ const scanTitles={
+   behavior:'Scan Behavior',
+   daily:'Daily Trends',
+   spikes:'Port Spikes'
+ };
+
+ // Counts one day at a time, so the page keeps responding.
+ async function scanRender(progress=null){
    if(!scanDocs)return;
+
+   // Drawn when the tab is opened again.
+   scanStale=scan.hidden;
+   if(scanStale)return;
 
    const q=scanState();
    if(q.honeypot!==hpScanScope)return;
-   const allDays=scanDocs.map(x=>x.day);
-   const allDaySet=new Set(allDays);
-   const firstSeen=scanFirstSeen[q.protocol]||new Map();
-   scanFocus={active:false,keys:new Set()};
 
-
-   function collect(q,group){
-   const byIp=new Map();
-   const byDay=new Map();
-   const byDayPort=new Map();
-   let total=0;
-
-   for(const doc of scanDocs){
-     if(q.days&&!q.days.has(doc.day)&&scanMode!=='spikes')continue;
-
-     for(const [p,dport,index,n] of doc.rows){
-       if(p!==(q.protocol==='UDP'?1:0))continue;
-       if(q.port&&dport!==Number(q.port))continue;
-
-       const record=doc.sources[index];
-       if(!record)continue;
-
-       const [ip,asn,,country]=record;
-       const cc=country||'UNKNOWN';
-       const asnId=asn===null?'?':String(asn);
-
-       if(q.country&&cc!==q.country)continue;
-       if(q.asn&&q.asn!==asnId)continue;
-       if(q.ip&&ip!==q.ip)continue;
-       if(!window.HP_TABLE_UI.allows(ip))continue;
-       if(group&&!group.has(ip))continue;
-       if(!Number.isSafeInteger(n)||n<=0)continue;
-
-       total+=n;
-
-       if(!byIp.has(ip)){
-         byIp.set(ip,{
-           packets:0,
-           ports:new Set(),
-           days:new Set()
-         });
-       }
-
-       const item=byIp.get(ip);
-       item.packets+=n;
-       item.ports.add(dport);
-       item.days.add(doc.day);
-
-       if(!byDay.has(doc.day)){
-         byDay.set(doc.day,{
-           packets:0,
-           ips:new Set(),
-           newIps:new Set(),
-           ports:new Set()
-         });
-       }
-
-       const daily=byDay.get(doc.day);
-       daily.packets+=n;
-       daily.ips.add(ip);
-       daily.ports.add(dport);
-
-       if(firstSeen.get(ip)===doc.day){
-         daily.newIps.add(ip);
-       }
-
-       const key=doc.day+'|'+dport;
-       byDayPort.set(key,(byDayPort.get(key)||0)+n);
-     }
-   }
-
-   return {byIp,byDay,byDayPort,total};
-   }
-
-   const baseline={
-     ...q,country:'',port:'',asn:'',ip:'',
-     days:scanMode==='behavior'?q.days:null
-   };
-
-   const {byIp,byDay,byDayPort,total}=collect(baseline,null);
-   const match=collect(q,window.HP_HTTP_GROUP_IP_SET);
-
-   const focused=Boolean(
-     q.country||q.port||q.asn||q.ip||
-     window.HP_HTTP_GROUP_IP_SET||
-     (scanMode!=='behavior'&&q.days)
-   );
-
-   const keys=new Set();
-
-   if(scanMode==='behavior'){
-     for(const key of match.byIp.keys())keys.add(key);
-   }else if(scanMode==='daily'){
-     for(const key of match.byDay.keys())keys.add(key);
-   }else{
-     for(const key of match.byDayPort.keys()){
-       if(!q.days||q.days.has(key.split('|')[0]))keys.add(key);
-     }
-   }
-
-   scanFocus={active:focused,keys};
+   const ticket=++scanTicket;
+   const mode=scanMode;
+   const docs=scanDocs;
 
    scanButtons.forEach(b=>b.setAttribute(
      'aria-pressed',
-     String(b.dataset.scanMode===scanMode)
+     String(b.dataset.scanMode===mode)
    ));
+
+   const own=progress?null:window.HP_PROGRESS.start(
+     'scan',scanTitles[mode],[[mode,docs.length],['table',1]]
+   );
+
+   const job=progress||own;
+
+   try{
+
+   const allDays=docs.map(x=>x.day);
+   const firstSeen=scanFirstSeen[q.protocol]||new Map();
+   const group=window.HP_HTTP_GROUP_IP_SET;
+   const kind=q.protocol==='UDP'?1:0;
+   const portFilter=q.port?Number(q.port):null;
+
+   const byIp=new Map();
+   const byDay=new Map();
+   const spikes=[];
+   const keys=new Set();
+   let total=0;
+   let previous=null;
+
+   for(let i=0;i<docs.length;i++){
+     await job.set(mode,i);
+     if(ticket!==scanTicket)return;
+
+     const doc=docs[i];
+     const chosen=!q.days||q.days.has(doc.day);
+
+     // The other two views always list every day.
+     if(mode==='behavior'&&!chosen)continue;
+
+     const usable=doc.sources.map(record=>
+       Boolean(record)&&window.HP_TABLE_UI.allows(record[0])
+     );
+
+     const matched=doc.sources.map((record,n)=>{
+       if(!chosen||!usable[n])return false;
+
+       const [ip,asn,,country]=record;
+
+       return (!q.country||(country||'UNKNOWN')===q.country)&&
+         (!q.asn||(asn===null?'?':String(asn))===q.asn)&&
+         (!q.ip||ip===q.ip)&&
+         (!group||group.has(ip));
+     });
+
+     const ports=new Map();
+     const seen=new Set();
+     let packets=0;
+
+     for(const [p,dport,index,n] of doc.rows){
+       if(p!==kind||!usable[index])continue;
+       if(!Number.isSafeInteger(n)||n<=0)continue;
+
+       const hit=matched[index]&&
+         (portFilter===null||dport===portFilter);
+
+       packets+=n;
+
+       if(mode==='behavior'){
+         const ip=doc.sources[index][0];
+         let item=byIp.get(ip);
+
+         if(!item){
+           byIp.set(ip,item={
+             packets:0,ports:new Set(),days:0,last:''
+           });
+         }
+
+         item.packets+=n;
+         item.ports.add(dport);
+
+         if(item.last!==doc.day){
+           item.last=doc.day;
+           item.days++;
+         }
+
+         if(hit)keys.add(ip);
+       }else{
+         ports.set(dport,(ports.get(dport)||0)+n);
+
+         if(mode==='daily'){
+           seen.add(index);
+           if(hit)keys.add(doc.day);
+         }else if(hit)keys.add(doc.day+'|'+dport);
+       }
+     }
+
+     total+=packets;
+
+     if(mode==='daily'&&packets){
+       const ips=new Set();
+
+       for(const index of seen)ips.add(doc.sources[index][0]);
+
+       let newIps=0;
+
+       for(const ip of ips)
+         if(firstSeen.get(ip)===doc.day)newIps++;
+
+       byDay.set(doc.day,{
+         packets,ips:ips.size,newIps,ports:ports.size
+       });
+     }
+
+     // Documents are in day order.
+     if(mode==='spikes'){
+       if(previous&&previous.day===scanDayMinusOne(doc.day)){
+         for(const [port,now] of ports){
+           const before=previous.ports.get(port)||0;
+
+           if(now>before){
+             spikes.push([
+               doc.day,port,now,before,now-before,i
+             ]);
+           }
+         }
+       }
+
+       previous={day:doc.day,ports};
+     }
+   }
+
+   job.set(mode,docs.length);
+   await job.set('table',0);
+   if(ticket!==scanTicket)return;
+
+   const focused=Boolean(
+     q.country||q.port||q.asn||q.ip||group||
+     (mode!=='behavior'&&q.days)
+   );
+
+   scanFocus={active:focused,keys};
 
    const coverage=allDays[0]+' – '+allDays[allDays.length-1];
    const note=scanFocus.active
@@ -1589,7 +1650,7 @@ try {
        v.ip,
        scanFmt(v.packets),
        scanFmt(v.ports.size),
-       scanFmt(v.days.size),
+       scanFmt(v.days),
        v.ports.size>=200?'Wide sweep':
        v.ports.size>=20?'Broad sweep':
        v.ports.size>=2?'Multi-port':'Single port'
@@ -1615,9 +1676,9 @@ try {
        .map(([day,v])=>[
          day,
          scanFmt(v.packets),
-         scanFmt(v.ips.size),
-         scanFmt(v.newIps.size),
-         scanFmt(v.ports.size)
+         scanFmt(v.ips),
+         scanFmt(v.newIps),
+         scanFmt(v.ports)
        ]);
 
      scanStatus.textContent=
@@ -1632,29 +1693,8 @@ try {
      );
 
    }else{
-     const spikes=[];
-
-     for(const [key,now] of byDayPort){
-       const divider=key.indexOf('|');
-       const day=key.slice(0,divider);
-
-
-       const port=key.slice(divider+1);
-       const prev=scanDayMinusOne(day);
-
-       if(!allDaySet.has(prev))continue;
-
-       const before=byDayPort.get(prev+'|'+port)||0;
-       const change=now-before;
-
-       if(change<=0)continue;
-       spikes.push([day,Number(port),now,before,change]);
-     }
-
      spikes.sort((a,b)=>
-       b[4]-a[4]||
-       b[0].localeCompare(a[0])||
-       a[1]-b[1]
+       b[4]-a[4]||b[5]-a[5]||a[1]-b[1]
      );
 
      const data=spikes.map(v=>[
@@ -1677,6 +1717,12 @@ try {
        'No positive day-over-day changes (or no previous day)'
      );
    }
+
+   job.set('table',1);
+
+   }finally{
+     own?.end();
+   }
  }
 
 
@@ -1684,6 +1730,12 @@ try {
  let hpScanTicket=0;
 
  function scanSchedule(){
+   // Nothing is read or counted while the tab is closed.
+   if(scan.hidden){
+     scanStale=true;
+     return;
+   }
+
    const scope=window.HP_HONEYPOT_SCOPE||'all';
 
    if(hpScanScope!==null&&scope!==hpScanScope){
@@ -1693,7 +1745,7 @@ try {
 
    if(!scanDocs)return;
    clearTimeout(scanTimer);
-   scanTimer=setTimeout(scanRender,400);
+   scanTimer=setTimeout(()=>scanRender(),400);
  }
 
  function initScan(){
@@ -1717,6 +1769,17 @@ try {
      'Loading selected honeypot...'
    );
 
+   const count=window.HP_PACKET_SUMMARY.day_totals.length;
+
+   const progress=window.HP_PROGRESS.start(
+     'scan','Loading Scan & Trends',[
+       ['scanfiles',count],['scanindex',count],
+       [scanMode,count],['table',1]
+     ]
+   );
+
+   let received=0;
+
    scanPromise=(async()=>{
      const api=window.HPSensorData;
      const m=await api.loadManifest(scope);
@@ -1739,6 +1802,8 @@ try {
               !Array.isArray(d.sources))
              throw Error('SCAN_DAY_SCHEMA');
 
+           progress.set('scanfiles',++received);
+
            return d;
          })
        );
@@ -1749,29 +1814,38 @@ try {
 
      docs.sort((a,b)=>a.day.localeCompare(b.day));
 
-     const total=docs.reduce((sum,d)=>
-       sum+d.rows.reduce((n,r)=>n+Number(r[3]),0),0
-     );
-
-     if(total!==m.total_packets)
-       throw Error('SCAN_SOURCE_TOTAL_MISMATCH');
-
-     if(ticket!==hpScanTicket)return;
+     let total=0;
 
      const firstSeen={
        TCP_SYN:new Map(),
        UDP:new Map()
      };
 
-     for(const doc of docs){
-       for(const [p,,src] of doc.rows){
-         const protocol=p===1?'UDP':'TCP_SYN';
-         const ip=doc.sources[src]?.[0];
+     for(const [i,doc] of docs.entries()){
+       await progress.set('scanindex',i);
+       if(ticket!==hpScanTicket)return;
 
-         if(ip&&!firstSeen[protocol].has(ip))
-           firstSeen[protocol].set(ip,doc.day);
+       const seen=[new Set(),new Set()];
+
+       for(const [p,,src,n] of doc.rows){
+         total+=Number(n);
+         seen[p===1?1:0].add(src);
+       }
+
+       for(const [p,protocol] of ['TCP_SYN','UDP'].entries()){
+         for(const src of seen[p]){
+           const ip=doc.sources[src]?.[0];
+
+           if(ip&&!firstSeen[protocol].has(ip))
+             firstSeen[protocol].set(ip,doc.day);
+         }
        }
      }
+
+     progress.set('scanindex',count);
+
+     if(total!==m.total_packets)
+       throw Error('SCAN_SOURCE_TOTAL_MISMATCH');
 
      for(const protocol of ['TCP_SYN','UDP']){
        scanFirstSeen[protocol].clear();
@@ -1781,7 +1855,7 @@ try {
      }
 
      scanDocs=docs;
-     scanRender();
+     await scanRender(progress);
 
    })().catch(error=>{
      if(ticket!==hpScanTicket)return;
@@ -1798,7 +1872,7 @@ try {
      );
 
      console.error('HP_SCAN_TRENDS',error);
-   });
+   }).finally(()=>progress.end());
 
    return scanPromise;
  }

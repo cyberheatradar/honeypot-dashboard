@@ -1,8 +1,9 @@
 import { installAutoDetailGate } from "./hp-range-auto-detail-gate-r1.mjs";
-const LEGACY_SCRIPTS = Object.freeze(["assets/hp-table-ui.js", "assets/poc-summary-allports-bootstrap.js?v=f362a713798a", "assets/hp-range-packet-presentation.js?v=94a02ac32c2c", "assets/poc-dual-map.js", "assets/poc-dual-unified-globe.js", "assets/poc-range-filter-counts.js?v=f5a7fca4b834", "assets/poc-r2-hp-sensor-data.js", "assets/poc-range-source-facets.js?v=a7657feebfcb", "assets/poc-shared-source-stats.js?v=bab2b81db0b7", "assets/search-filters.js?v=ec2b6acfd18a", "assets/ranking-click.js", "assets/poc-legacy-hp-status-preview.js?v=f1677860edf9", "assets/poc-r2-hp-ip-ranking-v2.js?v=1bded8f5f02e", "assets/poc-dual-port-insights.js", "assets/poc-lazy-sigma-analyze-tabs.js?v=f89f02986b0b"]);
+const LEGACY_SCRIPTS = Object.freeze(["assets/hp-table-ui.js", "assets/poc-summary-allports-bootstrap.js?v=f362a713798a", "assets/hp-range-packet-presentation.js?v=94a02ac32c2c", "assets/poc-dual-map.js", "assets/poc-dual-unified-globe.js?v=c94380f467e0", "assets/poc-range-filter-counts.js?v=f5a7fca4b834", "assets/poc-r2-hp-sensor-data.js?v=cba317e01cab", "assets/poc-range-source-facets.js?v=ef3741f6f86d", "assets/poc-shared-source-stats.js?v=baec87e5e82d", "assets/search-filters.js?v=ec2b6acfd18a", "assets/ranking-click.js", "assets/poc-legacy-hp-status-preview.js?v=f1677860edf9", "assets/poc-r2-hp-ip-ranking-v2.js?v=1bded8f5f02e", "assets/poc-dual-port-insights.js", "assets/poc-lazy-sigma-analyze-tabs.js?v=e816903dfe20"]);
 
+import "./hp-progress.mjs?v=ffb80bab8c37";
 import { createDataLoader } from "./hp-data-loader.mjs";
-import { createObservationData } from "./hp-observation-data.mjs?v=5b213310e34a";
+import { createObservationData } from "./hp-observation-data.mjs?v=4a2f63675a2f";
 import { createSourceFetch } from "./hp-shared-source-fetch.mjs";
 import { createIntelFetch } from "./hp-lazy-intel-fetch.mjs";
 
@@ -138,6 +139,15 @@ function loadScript(relativeURL) {
   });
 }
 
+// Work needed to show a number of days.
+function viewStages(days,ranking,source=null){
+  return [
+    ["packet",days],["merge",days],
+    ...(source?[[source,days],["filter",days]]:[]),
+    ["draw",1],[ranking,days]
+  ];
+}
+
 async function run() {
   ensure(
     location.origin === "https://cyberheatradar.github.io",
@@ -154,10 +164,31 @@ async function run() {
     "Loading verified startup summaries..."
   );
 
+  const query=new URLSearchParams(location.search);
+  const requested=[query.get("from"),query.get("to")];
+
+  // Days in the address, before the published days are known.
+  const span=Math.min(400,Math.max(1,Math.round(
+    (Date.parse(requested[1])-Date.parse(requested[0]))/864e5
+  )+1||1));
+
+  const startup=window.HP_PROGRESS.start(
+    "load","Opening dashboard",[
+      ["open",2],["scripts",LEGACY_SCRIPTS.length],
+      ...viewStages(span,"rankload")
+    ]
+  );
+
+  let opened=0;
+
   const [packetSummary, summary] = await Promise.all([
-    loader.get("startup-summary/packet.json"),
-    loader.get("startup-summary/source.json")
-  ]);
+    "startup-summary/packet.json",
+    "startup-summary/source.json"
+  ].map(async name=>{
+    const value=await loader.get(name);
+    startup.set("open",++opened);
+    return value;
+  }));
 
   const data={
     rows:[],
@@ -314,7 +345,6 @@ async function run() {
 
   let loadedRange=everyDay;
   let rangeBeforeDay=null;
-  let dayReplay=false;
 
   let detailPhase="summary";
   let detailPromise=null;
@@ -351,7 +381,22 @@ async function run() {
     workspace.style.opacity=".4";
     detailButton.disabled=true;
 
-    setDetailNotice("Loading "+[...new Set(range)].join(" to ")+"... ");
+    setDetailNotice("");
+
+    const count=(days||allDays).length;
+    const scope=window.HP_HONEYPOT_SCOPE;
+
+    const source=scope!=="all"?"sensor":
+      window.HP_NEEDS_SOURCE_DETAILS()?"source":null;
+
+    const outer=window.HP_PROGRESS.get("load");
+
+    const progress=outer||window.HP_PROGRESS.start(
+      "load","Loading "+[...new Set(range)].join(" to "),
+      viewStages(count,source?"rank":"rankload",source)
+    );
+
+    let received=0;
 
     const before=calls.length;
     const startedAt=performance.now();
@@ -376,7 +421,8 @@ async function run() {
 
       try{
         const full=await observations.loadAll(
-          "packet-data",days
+          "packet-data",days,
+          ()=>progress.set("packet",++received)
         );
 
         ensure(
@@ -436,11 +482,12 @@ async function run() {
         setLoadedRange(range);
 
         await window.HP_PACKET_VIEW.activateDetails(full,days);
-        replayDayChange();
+        announceDays();
 
         // Allow synchronous renderers and scheduled
         // microtasks to finish before unlocking controls.
         await new Promise(resolve=>setTimeout(resolve,0));
+        await window.HP_RANKING_READY();
 
         ensure(
           transitionErrors.length===0,
@@ -485,6 +532,8 @@ async function run() {
         );
 
       }finally{
+        if(!outer)progress.end();
+
         detailRequests=calls.length-before;
 
         detailMs=Math.round(
@@ -555,6 +604,7 @@ async function run() {
 
   for (const url of LEGACY_SCRIPTS) {
     await loadScript(url);
+    await startup.set("scripts",loaded.length);
 
     if(url === "assets/poc-summary-allports-bootstrap.js?v=f362a713798a"){
       ensure(
@@ -685,22 +735,16 @@ async function run() {
         .every(id=>!document.getElementById(id)?.value);
   }
 
-  function replayDayChange(){
-    dayReplay=true;
-
-    try{
-      daySelect.dispatchEvent(
-        new Event("change",{bubbles:true})
-      );
-    }finally{
-      dayReplay=false;
-    }
+  // The map and rankings follow the new rows by themselves;
+  // this updates the totals and the other tabs.
+  function announceDays(){
+    document.dispatchEvent(new Event("hp-honeypot-changed"));
   }
 
   async function changeRange(range){
     if(sameRange(range,loadedRange)){
       setLoadedRange(range);
-      replayDayChange();
+      announceDays();
     }else if(!sameRange(range,everyDay)||!noOtherFilters()){
       await loadDetails(range);
     }else{
@@ -709,7 +753,7 @@ async function run() {
       detailPhase="summary";
 
       await window.HP_PACKET_VIEW.restoreSummary();
-      replayDayChange();
+      announceDays();
     }
 
     const url=new URL(location.href);
@@ -744,7 +788,7 @@ async function run() {
       return;
     }
 
-    if(target!==daySelect||dayReplay)return;
+    if(target!==daySelect)return;
 
     event.stopImmediatePropagation();
 
@@ -778,9 +822,6 @@ async function run() {
 
   setLoadedRange(everyDay);
 
-  const query=new URLSearchParams(location.search);
-  const requested=[query.get("from"),query.get("to")];
-
   const initialRange=
     requested.every(day=>allDays.includes(day))&&
     requested[0]<=requested[1]
@@ -790,6 +831,8 @@ async function run() {
   if(!sameRange(initialRange,everyDay)){
     await loadDetails(initialRange);
   }
+
+  startup.end();
 
   document.getElementById(
     "hp-poc-status"
@@ -843,6 +886,7 @@ run().then(()=>{
   resolveSensorStartup(true);
 }).catch(error => {
   resolveSensorStartup(false);
+  window.HP_PROGRESS.get("load")?.end();
   report(
     "failed",
     "GUI initialization failed: " + error.message

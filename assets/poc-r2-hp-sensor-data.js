@@ -64,7 +64,12 @@
     fetchJson,
     loadSensors: () => fetchJson('data/sensors/manifest.json'),
     loadManifest: scope => fetchJson(sourcePath(scope, 'manifest')),
-    loadDay: (scope, day) => fetchJson(sourcePath(scope, day))
+    // Shared read-only document: copying every day is slow.
+    loadDay: async (scope, day) => (
+      await window.HPDataRuntime.sourceFetch(
+        sourcePath(scope, day), {readOnly: true}
+      )
+    ).json()
   });
 
   if (typeof module !== 'undefined' && module.exports)

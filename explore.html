@@ -511,6 +511,50 @@ tr > td:not(:first-child) {
   padding:7px 5px;
   font-size:12px;
 }
+#hp-progress {
+  position:fixed;
+  top:12px;
+  left:50%;
+  z-index:60;
+  box-sizing:border-box;
+  width:min(440px,calc(100% - 24px));
+  padding:10px 14px;
+  transform:translateX(-50%);
+  border:1px solid #42506a;
+  border-radius:8px;
+  background:#101b2c;
+  color:#eff7ff;
+  font-size:13px;
+  box-shadow:0 6px 24px #0008;
+}
+#hp-poc-status #hp-progress {
+  position:static;
+  width:auto;
+  margin-top:12px;
+  padding:0;
+  transform:none;
+  border:0;
+  background:none;
+  box-shadow:none;
+}
+#hp-progress > div + div { margin-top:10px; }
+#hp-progress > div > div {
+  display:flex;
+  justify-content:space-between;
+  gap:12px;
+}
+#hp-progress span {
+  white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+}
+#hp-progress progress {
+  display:block;
+  width:100%;
+  height:8px;
+  margin:6px 0 4px;
+  accent-color:#3fb6a0;
+}
+#hp-progress small { color:#a8bdcf; }
 #hp-day-apply {
   width:100%;
   min-height:32px;
@@ -584,7 +628,7 @@ body[data-hp-poc-loading] > :not(#hp-poc-status) {
 }
 </style>
 </head>
-<body data-hp-poc-loading="true"><section id="hp-poc-status"><strong>Local PoC</strong><p id="hp-poc-message">Loading observation data...</p><button id="hp-poc-retry" hidden>Retry</button></section>
+<body data-hp-poc-loading="true"><section id="hp-poc-status"><strong>Honeypot Dashboard</strong><p id="hp-poc-message">Loading observation data...</p><button id="hp-poc-retry" hidden>Retry</button></section>
 <main class="container map-layout-page">
 <header>
 <div class="hp-dashboard-header"><p class="eyebrow">HONEYPOT DASHBOARD <span id="hp-published-asof" title="Latest included TCP SYN/UDP observation; not a completeness guarantee"><span id="hp-latest-observed">Latest observed: Loading...</span></span></p><a class="hp-github-link" href="https://github.com/cyberheatradar/honeypot-dashboard" target="_blank" rel="noopener noreferrer" aria-label="Open GitHub repository">GitHub <span aria-hidden="true">↗</span></a></div>
@@ -692,5 +736,5 @@ Drag to rotate · Ctrl + drag ↑↓ / Ctrl + wheel to zoom
 
 
 
-<script type="module" src="assets/hp-dashboard-startup.mjs?v=801b4e53c02a"></script>
+<script type="module" src="assets/hp-dashboard-startup.mjs?v=0cd315a29ac8"></script>
 </body></html>

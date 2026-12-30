@@ -236,7 +236,7 @@ export function createObservationData(loader) {
   }
 
   // Without "only", every published day is loaded.
-  async function loadAll(kind, only = null) {
+  async function loadAll(kind, only = null, onDay = null) {
     const { def, manifest, days } = await info(kind);
 
     const wanted = only === null
@@ -244,7 +244,11 @@ export function createObservationData(loader) {
       : Array.from(new Set(only));
 
     const documents = await Promise.all(
-      wanted.map(day => loadDay(kind, day))
+      wanted.map(async day => {
+        const doc = await loadDay(kind, day);
+        onDay?.();
+        return doc;
+      })
     );
 
     const byDay = new Map(
