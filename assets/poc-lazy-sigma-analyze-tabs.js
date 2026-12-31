@@ -931,7 +931,7 @@ try {
      ' · '+sigmaInfo.matched_rules+' matched'+
      ' · '+sigmaInfo.not_evaluated_rules+' not evaluated'+
      ' · '+(sigmaInfo.provisional_rules||0)+' provisional'+
-     ' · '+days[0]+' – '+days[days.length-1]+' UTC';
+     ' \u00b7 '+selectedSpan(days)+' UTC';
 
    if(!covered){
      attackStatus.textContent+=
@@ -1188,7 +1188,7 @@ try {
        ?'Sigma unavailable (not zero matches)'
        :'Daily Sigma analysis · SigmaHQ · '+
          sigmaInfo.evaluated_rules+' evaluated rules'+
-         ' · '+days[0]+' – '+days[days.length-1]+
+         ' \u00b7 '+selectedSpan(days)+
          ' · '+fmt(ranked.reduce(
            (s,x)=>s+x[1].count,0
          ))+' rule matches'+
@@ -1213,8 +1213,8 @@ try {
      attackStatus.textContent=
        !agentInfo||agentInfo.status==='unavailable'
        ?'Multi-source CTI data unavailable (not zero matches)'
-       :'Multi-source CTI · '+agentInfo.status+
-         ' · snapshot '+agentInfo.snapshot_utc.slice(0,10)+
+       :'Multi-source CTI \u00b7 checked daily'+
+         ' \u00b7 address list as of '+agentInfo.snapshot_utc.slice(0,10)+
          ' · Exposure is not attack attribution'+
          ' · IOC is a reported address match'+
          ' · Signature = HTTP indicator'+
@@ -1227,9 +1227,17 @@ try {
      (attackMode==='patterns'
        ?'HTTP URI indicators · multi-label'
        :'HTTP User-Agent signatures · unverified tool identity')+
-     ' · '+days[0]+' – '+days[days.length-1]+
+     ' \u00b7 '+selectedSpan(days)+
      ' · '+fmt(ranked.reduce((s,x)=>s+x[1].count,0))+
      ' matches';
+ }
+
+ // The label follows From / To, like the rows below it.
+ function selectedSpan(days){
+   const shown=days.filter(d=>window.HP_PACKET_VIEW.inRange(d));
+   const use=shown.length?shown:days;
+   const last=use[use.length-1];
+   return use[0]===last?last:use[0]+' \u2013 '+last;
  }
 
  function scheduleAttack(){
