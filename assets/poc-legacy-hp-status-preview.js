@@ -61,19 +61,6 @@
   select.title='Loading sensor inventory';
 
   function announceScope(scope){
-    const url=new URL(location.href);
-
-    if(scope==='all')
-      url.searchParams.delete('honeypot');
-    else
-      url.searchParams.set('honeypot',scope);
-
-    try{
-      history.replaceState(history.state,'',url);
-    }catch(err){
-      console.error('SENSOR_URL_STATE',err);
-    }
-
     document.dispatchEvent(new CustomEvent(
       'hp-honeypot-changed',
       {detail:{scope}}
@@ -120,33 +107,10 @@
       }
     }
 
+    // A link can start on one sensor; see hp-url-state.mjs.
+    select.value=window.HP_HONEYPOT_SCOPE||'all';
     select.disabled=false;
     select.title='Select observation sensor';
-
-    const requested=new URLSearchParams(
-      location.search
-    ).get('honeypot');
-
-    if(requested&&requested!=='all'){
-      if(!available.has(requested)){
-        select.title='Requested sensor unavailable';
-        return;
-      }
-
-      select.disabled=true;
-
-      try{
-        await window.HP_SET_HONEYPOT(requested);
-        select.value=requested;
-        announceScope(requested);
-      }catch(err){
-        select.value=window.HP_HONEYPOT_SCOPE||'all';
-        select.title='Requested sensor data unavailable';
-        console.error('SENSOR_RESTORE',err);
-      }finally{
-        select.disabled=false;
-      }
-    }
   }
 
   select.addEventListener('change',async event=>{

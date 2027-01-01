@@ -1,7 +1,8 @@
 import { installAutoDetailGate } from "./hp-range-auto-detail-gate-r1.mjs";
-const LEGACY_SCRIPTS = Object.freeze(["assets/hp-table-ui.js", "assets/poc-summary-allports-bootstrap.js?v=f362a713798a", "assets/hp-range-packet-presentation.js?v=94a02ac32c2c", "assets/poc-dual-map.js", "assets/poc-dual-unified-globe.js?v=c94380f467e0", "assets/poc-range-filter-counts.js?v=f5a7fca4b834", "assets/poc-r2-hp-sensor-data.js?v=cba317e01cab", "assets/poc-range-source-facets.js?v=ef3741f6f86d", "assets/poc-shared-source-stats.js?v=baec87e5e82d", "assets/search-filters.js?v=ec2b6acfd18a", "assets/ranking-click.js", "assets/poc-legacy-hp-status-preview.js?v=f1677860edf9", "assets/poc-r2-hp-ip-ranking-v2.js?v=1bded8f5f02e", "assets/poc-dual-port-insights.js", "assets/poc-lazy-sigma-analyze-tabs.js?v=ef0e11cf1fce"]);
+const LEGACY_SCRIPTS = Object.freeze(["assets/hp-table-ui.js?v=39dfd6d7bad8", "assets/poc-summary-allports-bootstrap.js?v=8df925007d7d", "assets/hp-range-packet-presentation.js?v=94a02ac32c2c", "assets/poc-dual-map.js", "assets/poc-dual-unified-globe.js?v=c94380f467e0", "assets/poc-range-filter-counts.js?v=f5a7fca4b834", "assets/poc-r2-hp-sensor-data.js?v=cba317e01cab", "assets/poc-range-source-facets.js?v=ef3741f6f86d", "assets/poc-shared-source-stats.js?v=baec87e5e82d", "assets/search-filters.js?v=ec2b6acfd18a", "assets/ranking-click.js", "assets/poc-legacy-hp-status-preview.js?v=dbad3faad5a4", "assets/poc-r2-hp-ip-ranking-v2.js?v=1bded8f5f02e", "assets/poc-dual-port-insights.js", "assets/poc-lazy-sigma-analyze-tabs.js?v=be6df65df493"]);
 
 import "./hp-progress.mjs?v=ffb80bab8c37";
+import * as link from "./hp-url-state.mjs?v=47988f547ef6";
 import { createDataLoader } from "./hp-data-loader.mjs";
 import { createObservationData } from "./hp-observation-data.mjs?v=4a2f63675a2f";
 import { createSourceFetch } from "./hp-shared-source-fetch.mjs";
@@ -164,18 +165,14 @@ async function run() {
     "Loading verified startup summaries..."
   );
 
-  const query=new URLSearchParams(location.search);
-  const requested=[query.get("from"),query.get("to")];
-
-  // Days in the address, before the published days are known.
-  const span=Math.min(400,Math.max(1,Math.round(
-    (Date.parse(requested[1])-Date.parse(requested[0]))/864e5
-  )+1||1));
+  // The search in the address; see hp-url-state.mjs.
+  const span=link.askedDays();
+  const linkSource=link.sourceStage();
 
   const startup=window.HP_PROGRESS.start(
     "load","Opening dashboard",[
       ["open",2],["scripts",LEGACY_SCRIPTS.length],
-      ...viewStages(span,"rankload")
+      ...viewStages(span,linkSource?"rank":"rankload",linkSource)
     ]
   );
 
@@ -606,7 +603,7 @@ async function run() {
     await loadScript(url);
     await startup.set("scripts",loaded.length);
 
-    if(url === "assets/poc-summary-allports-bootstrap.js?v=f362a713798a"){
+    if(url === "assets/poc-summary-allports-bootstrap.js?v=8df925007d7d"){
       ensure(
         mapTarget.textContent.length > 0,
         "PACKET_MAP_BOOTSTRAP_FAILED"
@@ -755,19 +752,6 @@ async function run() {
       await window.HP_PACKET_VIEW.restoreSummary();
       announceDays();
     }
-
-    const url=new URL(location.href);
-
-    for(const [key,value] of [
-      ["from",loadedRange[0]],["to",loadedRange[1]]
-    ]){
-      if(loadedRange[0]===window.HP_DEFAULT_DAY)
-        url.searchParams.delete(key);
-      else
-        url.searchParams.set(key,value);
-    }
-
-    history.replaceState(history.state,"",url);
   }
 
   const idle=()=>["summary","ready"].includes(detailPhase);
@@ -822,17 +806,20 @@ async function run() {
 
   setLoadedRange(everyDay);
 
-  const initialRange=
-    requested.every(day=>allDays.includes(day))&&
-    requested[0]<=requested[1]
-      ?requested
-      :[window.HP_DEFAULT_DAY,window.HP_DEFAULT_DAY];
+  await link.prepare();
 
-  if(!sameRange(initialRange,everyDay)){
+  const initialRange=link.range(allDays);
+
+  if(!sameRange(initialRange,everyDay)||!noOtherFilters()){
     await loadDetails(initialRange);
   }
 
   startup.end();
+
+  if(detailPhase!=="failed"){
+    message.textContent="Opening the search in this link...";
+    await link.finish();
+  }
 
   document.getElementById(
     "hp-poc-status"
@@ -843,6 +830,10 @@ async function run() {
   );
 
   if(detailPhase!=="failed")workspace.inert=false;
+
+  link.notice();
+  link.installCopy();
+  link.follow();
 
   window.HP_PREPARE_SENSOR_SWITCH=async()=>{
     if(detailPhase!=="ready"){

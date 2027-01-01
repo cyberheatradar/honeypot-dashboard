@@ -5,6 +5,7 @@
 
 const states=new Map();
 const callbacks=new Map();
+const bindings=new Map();
 const collator=new Intl.Collator('en',{
   numeric:true,
   sensitivity:'base'
@@ -139,6 +140,16 @@ function sort(id,records,key){
   ).map(x=>x.record);
 }
 
+// Repaints a table and its header after setSort.
+function showSort(id){
+  const args=bindings.get(id);
+
+  if(!args)return;
+
+  args[1]();
+  bind(id,...args);
+}
+
 function refresh(id){
   if(states.has(id))callbacks.get(id)?.();
 }
@@ -149,6 +160,7 @@ function bind(id,table,callback,defaultColumn,defaultDir=-1){
   if(!header)return;
 
   callbacks.set(id,callback);
+  bindings.set(id,[table,callback,defaultColumn,defaultDir]);
 
   const state=states.get(id)||{
     column:defaultColumn,
@@ -419,7 +431,8 @@ function installListed(after){
 }
 
 window.HP_TABLE_UI={
-  sort,bind,refresh,setSort,ipKey,copyButton,
+  sort,bind,refresh,setSort,showSort,ipKey,copyButton,
+  getSort:id=>states.get(id),
   setListed,setListedData,installListed,
   get listedActive(){return listedActive;},
   allows(ip){

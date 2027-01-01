@@ -175,7 +175,11 @@ try {
 
  const buttons={};
 
+ let openTab='ip';
+
  const select=key=>{
+   openTab=key;
+
    for(const [k,node] of Object.entries(cards)){
      const on=k===key;
      node.hidden=!on;
@@ -1281,7 +1285,7 @@ try {
    );
  }
 
- Promise.all([
+ const attackReady=Promise.all([
    window.HPDataRuntime.intelFetch('data/analyze/attack-tools.json',{cache:'no-store'})
      .then(res=>{
        if(!res.ok)throw Error('ATTACK_DATA_HTTP_'+res.status);
@@ -2061,6 +2065,74 @@ try {
  }
 
  installClearFilters();
+
+ // Read and set by hp-url-state.mjs.
+ const ruleFields={
+   search:sigmaSearch,type:sigmaType,source:sigmaSource,
+   status:sigmaState,level:sigmaLevel
+ };
+
+ window.HP_ANALYZE_STATE=Object.freeze({
+   get:()=>({
+     tab:openTab,
+     view:openTab==='attack'?attackMode:
+       openTab==='scan'?scanMode:null,
+     group:httpGroup,
+     rules:Object.fromEntries(
+       Object.entries(ruleFields).map(([name,el])=>[
+         name,el===sigmaSearch?el.value.trim():
+           el.value==='all'?'':el.value
+       ])
+     )
+   }),
+
+   setRule(name,text){
+     const el=ruleFields[name];
+
+     if(el===sigmaSearch){
+       el.value=text;
+       return true;
+     }
+
+     const option=[...el.options].find(o=>
+       o.value.toLowerCase()===text.toLowerCase()
+     );
+
+     if(option)el.value=option.value;
+
+     return Boolean(option);
+   },
+
+   // Returns false when the indicator is not published.
+   async setGroup({mode,label}){
+     await attackReady;
+
+     if(!attackData)return false;
+
+     if(mode==='sigma'){
+       await loadSigma();
+
+       if(!Object.hasOwn(sigmaInfo?.rules||{},label))return false;
+     }else if(!attackData[mode].some(row=>row[6]===label)){
+       return false;
+     }
+
+     httpGroup={mode,label};
+     renderAttack();
+     return true;
+   },
+
+   open(tab,view){
+     if(tab==='attack'){
+       attackMode=view;
+       renderAttack();
+     }
+
+     if(tab==='scan')scanMode=view;
+
+     buttons[tab].click();
+   }
+ });
 
  const fit=()=>{
    if(innerWidth>=1280){

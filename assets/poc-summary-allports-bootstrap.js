@@ -20,8 +20,7 @@
    throw Error("PORT_MAP_BOOTSTRAP_SCHEMA");
  }
 
- const params=new URLSearchParams(location.search);
- const requested=params.get("kind");
+ const requested=window.HP_URL_STATE.kind;
  const selected=allowed.has(requested)?requested:"TCP_SYN";
 
  window.HP_KIND=selected;
@@ -51,9 +50,7 @@
  }
 
  mode.addEventListener("change",()=>{
-   const q=new URLSearchParams(location.search);
-   q.set("kind",mode.value);
-   location.search=q.toString();
+   window.HP_URL_STATE.switchKind(mode.value);
  });
 })();
 
